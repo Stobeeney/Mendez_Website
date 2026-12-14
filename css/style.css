@@ -286,6 +286,8 @@ footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
   nav .nav-map{display:none}
   nav a{padding:8px 10px}
   header .in{gap:8px}
+  /* phone: names stay hidden while zoomed out so they don't cover the buildings; they appear once you zoom in */
+  .mid .mk:not(.on) .lab{opacity:0;transform:translateY(4px);pointer-events:none}
   /* phone: a small sheet at the bottom; "More details" grows it */
   #panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:auto;max-height:40%;border-radius:20px;transform:translateY(calc(100% + 20px));transition:transform .35s cubic-bezier(.2,.8,.2,1),max-height .35s}
   #panel.full{max-height:86%}
