@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mendez, Cavite · Explore the town</title>
+<meta name="description" content="An interactive map of Mendez, Cavite with illustrated landmarks: the municipal hall, St. Augustine Parish, the public market, schools, barangay halls and attractions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<header class="band"><div class="in">
+  <a class="mark" href="#top">
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 3 27 9.5 15 16 3 9.5Z" fill="#BFE3A0" stroke="#8EBF70" stroke-linejoin="round"/><path d="M3 9.5V20l12 6.5V16Z" fill="#A6D386" stroke="#8EBF70" stroke-linejoin="round"/><path d="M27 9.5V20l-12 6.5V16Z" fill="#8EBF70" stroke="#7AA95E" stroke-linejoin="round"/><path d="M11 9 15 6l4 3v3l-4 2-4-2Z" fill="#FFB27A" stroke="#E08F57" stroke-linejoin="round"/></svg>
+    Mendez <small>Cavite</small>
+  </a>
+  <nav><a href="#explore">Map</a><a href="#landmarks">Landmarks</a></nav>
+  <div class="acct" id="acct"></div>
+</div></header>
+
+<section class="intro band" id="top"><div class="in">
+  <h1 class="sr">Map of Mendez, Cavite</h1>
+  <div class="ctrls">
+    <label class="search"><span class="sr">Search landmarks</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="q" type="search" placeholder="Search a place" autocomplete="off">
+    </label>
+    <div class="chips" id="chips" role="group" aria-label="Filter landmarks"></div>
+  </div>
+</div></section>
+
+<section class="wrap" id="explore" aria-label="Map of Mendez">
+  <div id="map"></div>
+  <div id="load" role="status"><div class="ld-art" id="ldArt"></div><p id="ldMsg">Loading the map of Mendez…</p><button id="retry" hidden>Try again</button></div>
+  <div id="card" aria-hidden="true"></div>
+  <aside id="panel" aria-label="Landmark details" aria-hidden="true">
+    <div class="art" id="pArt"></div>
+    <button class="pbtn" id="prev" aria-label="Previous landmark"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="pbtn" id="next" aria-label="Next landmark"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="pbtn" id="close" aria-label="Close details"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="body" id="pBody"></div>
+  </aside>
+  <div class="pinbar" id="pinbar" hidden>
+    <div><b>Set your home pin</b><p id="pinMsg"></p><p class="err" id="pinErr" hidden>Your pin must be inside Mendez.</p></div>
+    <div class="row"><button class="btn ghost" id="pinCancel">Cancel</button><button class="btn" id="pinSave">Save my pin</button></div>
+  </div>
+  <div class="tools">
+    <button id="town" title="Show all of Mendez">Whole town</button>
+    <button id="poblacion" title="Go to the town proper">Poblacion</button>
+  </div>
+</section>
+
+<section class="list band" id="landmarks"><div class="in">
+  <div class="lhead">
+    <div><h2>Find a landmark</h2><p class="sub">Search 46 places by name, barangay, or a word like school, church or hall.</p></div>
+    <label class="search big"><span class="sr">Search all landmarks</span>
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="lq" type="search" placeholder="Try “Asis” or “school”" autocomplete="off">
+      <span class="count" id="lcount" aria-live="polite"></span>
+    </label>
+  </div>
+  <div class="grid" id="grid"></div>
+  <p class="empty" id="empty" hidden></p>
+</div></section>
+
+<dialog id="signup" aria-labelledby="fTitle">
+  <form id="signupForm" novalidate>
+    <h2 id="fTitle">Sign up</h2>
+    <p class="sub">Tell us where you live, and we'll show you how to reach any landmark by bukyo, tricycle or jeep.</p>
+    <label for="fName">Full name</label>
+    <input id="fName" name="name" autocomplete="name" placeholder="Juan Dela Cruz" required>
+    <label for="fBrgy">Barangay</label>
+    <select id="fBrgy" name="brgy" required></select>
+    <label for="fStreet">Street, purok or house number <span>(optional)</span></label>
+    <input id="fStreet" name="street" autocomplete="address-line1" placeholder="Purok 3, Rizal Street">
+    <p class="err" id="fErr" role="alert" hidden></p>
+    <p class="fine">Saved only on this device. Nothing is sent anywhere.</p>
+    <div class="row"><button type="button" class="btn ghost" id="fCancel">Cancel</button><button class="btn" id="fGo">Next: set my home pin</button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<footer class="band"><div class="in">
+  <span>Mendez, Cavite · interactive town map</span>
+  <span>Map data © OpenStreetMap contributors · tiles by OpenFreeMap</span>
+</div></footer>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="js/boundary.js"></script>
+<script src="js/cartoon-style.js"></script>
+<script src="js/data.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/routing.js"></script>
+<script src="js/app.js"></script>
+<script src="js/account.js"></script>
+</body>
+</html>

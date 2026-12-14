@@ -1,0 +1,82 @@
+# Mendez website
+
+An interactive map of Mendez, Cavite. Illustrated landmark sprites sit on a real, restyled street map.
+
+What it does:
+- Shows the whole town as a tilted 3D cartoon map, built from OpenStreetMap data.
+- Marks 46 landmarks (schools, churches, barangay halls, health, civic and leisure spots) with their own little buildings. More are being added.
+- Finds a landmark by name, barangay or type through search.
+- Opens a detail panel with real photos for 9 landmarks so far.
+- After you sign up and pin your home, tells you whether a bukyo, tricycle or jeep can take you to each landmark, and animates the trip on the map.
+- Works on phones.
+
+## Run on localhost
+
+```bash
+cd "~/Documents/mendez website"
+python3 -m http.server 5500
+```
+
+Then open http://localhost:5500. You need a web server, because opening `index.html` straight from the file system blocks loading the boundary file.
+
+## Files
+
+| Path | What it is |
+|---|---|
+| `index.html` | Page layout |
+| `css/style.css` | All styling (white minimalist and pastel accents) |
+| `js/data.js` | **Landmarks: names, coordinates, descriptions. Edit this to add or change places.** |
+| `js/cartoon-style.js` | The cartoon 3D base map: raised town slab, curbed roads, pastel buildings, trees. Colors are in the `C` object at the top |
+| `js/boundary.js` | Mendez boundary bundled for the style (same data as `data/mendez-boundary.geojson`) |
+| `js/sprites.js` | Cartoon isometric building drawings (church, hall, market, school, hospital, barn, farm, court, barangay hall) |
+| `js/app.js` | Map setup, markers, hover cards, detail panel, filters, search |
+| `js/account.js` | Sign up (name, barangay, street), home pin, and the "How to get here" comparison |
+| `js/routing.js` | In-browser route finder over `data/roads.json`, with the roads each vehicle can use |
+| `data/roads.json` | Mendez road network from OpenStreetMap (fetched 2026-12-13) |
+| `data/mendez-boundary.geojson` | Municipal boundary of Mendez, from OpenStreetMap |
+| `images/` | Landmark photos from Wikimedia Commons (see Photo credits) |
+| `diorama.html` | Earlier fully illustrated (non-geographic) version |
+| `mendez-ad.mp4`, `mendez-ad-8s.mp4` | Promo videos: about 50 s with a Taglish voiceover, and an 8 s cut with sound effects only |
+
+## Adding a landmark
+
+1. Find its coordinates: right-click the place in Google Maps and copy the lat/lng.
+2. Add an entry to `js/data.js` with a `sprite` (see `js/sprites.js` for the list, e.g. `hall`, `church`, `chapel`, `school`, `clinic`, `library`, `fire`, `police`, `brgy`) and a `cat` (category).
+3. For a photo, save it as `images/<id>.jpg`. The panel picks it up automatically. Add a `photo` field with the credit and license if it came from Wikimedia Commons.
+4. Barangay halls can set their own `wall` and `roof` colors.
+
+## Map provider
+
+- The base map is MapLibre GL JS 4.7.1 with OpenFreeMap vector tiles, from OpenStreetMap data, drawn with a custom cartoon style (`js/cartoon-style.js`).
+- It is free, needs no API key and has no usage billing.
+- Keep the attribution, which is already on the map and in the footer.
+- The "Get directions" button opens Google Maps with the landmark's coordinates.
+- To switch the base map to the Google Maps JavaScript API instead, you need a Google Cloud project with billing and an API key restricted to your domain.
+
+## Deploying
+
+The site is fully static, with no build step. Any of these work:
+- **Netlify**: drag the folder onto app.netlify.com/drop.
+- **Vercel**: run `vercel` in this folder.
+- **GitHub Pages**: push the folder to a repository and enable Pages.
+
+## Sign up and routes
+
+- Sign-ups are saved only in the visitor's browser (localStorage key `mendez.user.v1`). There is no server and no list of users.
+- Routes compare **bukyo (toktok)**, **tricycle** and **jeep**. Which roads each one uses is an estimate from OpenStreetMap road types; there is no official route data:
+  - Jeep: primary, secondary and tertiary roads.
+  - Tricycle: those plus unclassified and residential streets.
+  - Bukyo: those plus service roads and tracks.
+- To change this, edit `MODES` at the top of `js/routing.js`. Speeds there drive the "about X min" estimates. Fares are not shown.
+
+## Photo credits
+
+Photos in `images/` are from Wikimedia Commons and keep their licenses:
+- Municipal hall, St. Augustine Parish, public market, Mendez Central School, Mendez-Nuñez NHS, Pedro Alegre Aure SHS, St. James Chapel and St. Augustine School: Ralff Nestor Nacor, CC BY-SA 4.0.
+- Paradizoo: Ninjakeg, CC BY-SA 3.0.
+
+Each photo's credit and link also show in the app under the picture.
+
+## Before launch
+
+Landmark descriptions in `js/data.js` are sample text. Replace them with verified information from the municipality. Coordinates come from OpenStreetMap; check each one against the real site.

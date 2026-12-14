@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mendez miniature map</title>
+<meta name="claude:search" content="An illustrated, interactive miniature town map of Mendez, Cavite drawn as a cozy isometric diorama. Visitors hover cartoon landmark sprites such as the municipal hall, parish church, plaza, market, school and barangay halls to see floating info cards, and click them to open a detail panel. White minimalist interface with pastel, clay-toy style buildings, trees, people and a jeepney, similar to a cozy town-builder game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#FFFFFF,#14171B);--bg2:light-dark(#F8F9FA,#1B1F24);--ink:light-dark(#222222,#EDEDED);--mute:light-dark(#777777,#A3A8AE);--line:light-dark(#ECEDEF,#2A2F35);
+--card:light-dark(#FFFFFF,#20252B);
+--grass:light-dark(#BFE3A0,#5C7F4E);--grassL:light-dark(#A6D386,#4D6D41);--grassR:light-dark(#8EBF70,#3F5B36);
+--walk:light-dark(#F3EFE7,#3A3E44);--walkL:light-dark(#E4DED2,#30343A);--walkR:light-dark(#D6CFC1,#272B30);
+--road:light-dark(#C9CED4,#4A5058);--field:light-dark(#CDEBB2,#668A57);
+--green:#A8D5A2;--sky:#9FD3F0;--yellow:#FFD97A;--orange:#FFB27A;--focus:#2F80C8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.05;margin:0;font-weight:600}
+a{color:inherit}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.band{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header .in{display:flex;align-items:center;gap:24px;height:64px}
+.mark{display:flex;align-items:center;gap:10px;font:600 20px Outfit,sans-serif;text-decoration:none}
+.mark small{font:500 14px Inter,sans-serif;color:var(--mute)}
+nav{margin-left:auto;display:flex;gap:4px}
+nav a{text-decoration:none;color:var(--mute);padding:10px 12px;border-radius:999px;font-weight:500;font-size:15px}
+nav a:hover{color:var(--ink);background:var(--bg2)}
+
+.intro{padding-top:clamp(24px,4vw,48px);padding-bottom:18px}
+.intro .in{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 32px}
+.intro h1{font-size:clamp(32px,5vw,52px);letter-spacing:-.02em;max-width:14ch}
+.intro p{margin:12px 0 0;color:var(--mute);max-width:46ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:0 16px;height:44px;cursor:pointer;font-weight:500;font-size:15px;display:flex;align-items:center;gap:8px;transition:background .2s,border-color .2s}
+.chips button i{width:10px;height:10px;border-radius:50%;display:block}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+.wrap{position:relative;height:clamp(480px,74vh,780px);background:radial-gradient(120% 90% at 50% 45%,var(--bg) 40%,var(--bg2));border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;touch-action:none}
+#map{width:100%;height:100%;display:block;cursor:grab;user-select:none}
+#map.drag{cursor:grabbing}
+.tools{position:absolute;left:max(5vw,16px);bottom:18px;display:flex;flex-direction:column;gap:6px;z-index:5}
+.tools button{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:20px;box-shadow:0 4px 14px rgba(0,0,0,.06)}
+.note{position:absolute;right:max(5vw,16px);bottom:18px;font-size:13px;color:var(--mute);background:var(--card);border:1px solid var(--line);padding:6px 12px;border-radius:999px;z-index:4}
+
+.lm{cursor:pointer;transform-box:fill-box;transform-origin:50% 100%;transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .3s}
+.lm.on{transform:translateY(-5px) scale(1.07)}
+.lm.pop{animation:pop .55s cubic-bezier(.3,1.4,.6,1)}
+.lm.dim,.pinw.dim{opacity:.28}
+.lm:focus{outline:none}
+@keyframes pop{0%{transform:translateY(-5px) scale(1.07)}30%{transform:scale(1.14,.86)}62%{transform:translateY(-14px) scale(.94,1.1)}100%{transform:translateY(-5px) scale(1.07)}}
+.pin{animation:float 3.4s ease-in-out infinite;cursor:pointer}
+.pin rect{transition:fill .2s}
+.pinw.on rect{fill:var(--ink)}.pinw.on text{fill:var(--bg)}
+.pinw{transition:opacity .3s}
+@keyframes float{50%{transform:translateY(-5px)}}
+.bob{animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-2px)}}
+.wave{transform-box:fill-box;transform-origin:0 50%;animation:wave 2.4s ease-in-out infinite}
+@keyframes wave{50%{transform:skewY(6deg) scaleX(.94)}}
+.spray{animation:spray 1.8s ease-in-out infinite}
+@keyframes spray{50%{transform:translateY(-3px);opacity:.6}}
+.sway{transform-box:fill-box;transform-origin:50% 100%;animation:sway 5s ease-in-out infinite}
+@keyframes sway{50%{transform:rotate(1.6deg)}}
+
+#card{position:absolute;z-index:6;width:250px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;box-shadow:0 12px 32px rgba(30,40,50,.12);pointer-events:none;opacity:0;transform:translateY(6px) scale(.97);transition:opacity .2s,transform .25s cubic-bezier(.34,1.56,.64,1)}
+#card.show{opacity:1;transform:none}
+#card h3{font-size:18px;margin:6px 0 4px}
+#card p{margin:0;font-size:14px;color:var(--mute);line-height:1.45}
+#card .go{margin-top:10px;font-size:13px;font-weight:600}
+.cat{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--mute)}
+.cat i{width:9px;height:9px;border-radius:50%;display:block}
+
+#panel{position:absolute;z-index:8;top:16px;right:16px;bottom:16px;width:min(380px,calc(100% - 32px));background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:0 20px 50px rgba(30,40,50,.16);display:flex;flex-direction:column;transform:translateX(calc(100% + 40px));transition:transform .45s cubic-bezier(.3,1.25,.5,1);overflow:hidden}
+#panel.open{transform:none}
+#panel .art{background:var(--bg2);height:190px;flex:none;display:grid;place-items:center;position:relative}
+#panel .art svg{width:82%;height:86%}
+#panel .body{padding:18px 22px 22px;overflow-y:auto}
+#panel h2{font-size:28px;margin:8px 0 10px;letter-spacing:-.01em}
+#panel p{margin:0 0 14px;font-size:16px}
+#panel ul{margin:0 0 16px;padding:0;list-style:none;display:grid;gap:8px}
+#panel li{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+#panel li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--c,var(--green));margin-top:8px}
+#panel .meta{display:flex;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:14px}
+#panel .meta b{color:var(--ink);font-weight:600}
+.pbtn{position:absolute;top:12px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:18px;display:grid;place-items:center}
+#close{right:12px}#prev{left:12px}#next{left:62px}
+
+.list{padding-top:clamp(40px,6vw,72px);padding-bottom:clamp(40px,6vw,72px)}
+.list h2{font-size:clamp(28px,3.4vw,40px);margin-bottom:8px}
+.list .sub{color:var(--mute);margin:0 0 28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px}
+.lc{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid var(--line);border-radius:22px;overflow:hidden;background:var(--card);display:flex;flex-direction:column;transition:transform .3s cubic-bezier(.34,1.56,.64,1),box-shadow .3s}
+.lc:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(30,40,50,.09)}
+.lc:focus-visible{outline:3px solid var(--focus)}
+.lc .pv{background:var(--bg2);height:150px;display:grid;place-items:center}
+.lc .pv svg{width:78%;height:84%}
+.lc:hover .pv svg{animation:hop .5s cubic-bezier(.3,1.4,.6,1)}
+@keyframes hop{40%{transform:translateY(-8px) scale(1.04,.98)}}
+.lc .tx{padding:14px 18px 18px}
+.lc h3{font-size:19px;margin:6px 0 6px}
+.lc p{margin:0;color:var(--mute);font-size:14px;line-height:1.45}
+
+.about{background:var(--bg2);padding-top:clamp(40px,6vw,64px);padding-bottom:clamp(40px,6vw,64px)}
+.about .in{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:28px}
+.about h2{font-size:clamp(26px,3vw,34px)}
+.about p{margin:0;color:var(--mute);max-width:60ch}
+.steps{display:grid;gap:12px}
+.steps div{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px}
+.steps b{flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font:600 15px Outfit,sans-serif;color:#222}
+footer{padding-top:24px;padding-bottom:28px;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+
+@media(max-width:700px){
+ nav a:not(:first-child){display:none}
+ #panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:66%;transform:translateY(calc(100% + 20px))}
+ #panel .art{height:140px}
+ .note{left:76px;right:auto;bottom:18px}
+ #card{width:220px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+ <a class="mark" href="#top"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 3 27 9.5 15 16 3 9.5Z" fill="#BFE3A0" stroke="#8EBF70" stroke-linejoin="round"/><path d="M3 9.5V20l12 6.5V16Z" fill="#A6D386" stroke="#8EBF70" stroke-linejoin="round"/><path d="M27 9.5V20l-12 6.5V16Z" fill="#8EBF70" stroke="#7AA95E" stroke-linejoin="round"/><path d="M11 9 15 6l4 3v3l-4 2-4-2Z" fill="#FFB27A" stroke="#E08F57" stroke-linejoin="round"/></svg>Mendez <small>Cavite</small></a>
+ <nav><a href="#explore">Map</a><a href="#landmarks">Landmarks</a><a href="#about">About</a></nav>
+</div></header>
+
+<section class="intro band" id="top"><div class="in">
+ <div><h1>Explore Mendez in miniature</h1><p>Hover over a landmark for a quick look, or click it for the full story. Drag to move around the town.</p></div>
+ <div class="chips" id="chips" role="group" aria-label="Filter landmarks"></div>
+</div></section>
+
+<section class="wrap" id="explore" aria-label="Illustrated map of Mendez">
+ <svg id="map" role="img" aria-label="Isometric illustrated miniature of Mendez town center"></svg>
+ <div id="card" aria-hidden="true"></div>
+ <aside id="panel" aria-label="Landmark details" aria-hidden="true">
+  <div class="art" id="pArt"></div>
+  <button class="pbtn" id="prev" aria-label="Previous landmark">‹</button>
+  <button class="pbtn" id="next" aria-label="Next landmark">›</button>
+  <button class="pbtn" id="close" aria-label="Close details">✕</button>
+  <div class="body" id="pBody"></div>
+ </aside>
+ <div class="tools"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zre" aria-label="Reset view">⟲</button></div>
+ <div class="note">Illustrated, not to scale</div>
+</section>
+
+<section class="list band" id="landmarks"><div class="in">
+ <h2>Landmarks around town</h2>
+ <p class="sub">Every stop on the map has its own little building. Pick one to jump to it.</p>
+ <div class="grid" id="grid"></div>
+</div></section>
+
+<section class="about band" id="about"><div class="in">
+ <div><h2>A small town, drawn by hand</h2><p style="margin-top:12px">Mendez is an upland town in Cavite. This map shows the town center as a tiny diorama, so you can find civic offices, places of worship, schools and barangay halls by sight instead of reading a list.</p><p style="margin-top:12px;font-size:13px">The landmark descriptions here are sample text. Replace them with verified details from the municipality before you publish.</p></div>
+ <div class="steps">
+  <div><b style="background:var(--sky)">1</b>Hover or tap a building to see what it is.</div>
+  <div><b style="background:var(--yellow)">2</b>Click it to open hours, services and highlights.</div>
+  <div><b style="background:var(--green)">3</b>Use the chips above the map to show one kind of place.</div>
+ </div>
+</div></section>
+
+<footer class="band"><div class="in"><span>Mendez, Cavite · illustrated town map</span><span>Drawings are stylized and not to scale</span></div></footer>
+
+<script>
+{
+const CATS={civic:['Civic','#9FD3F0'],faith:['Faith','#FFB27A'],park:['Parks','#A8D5A2'],trade:['Market','#FFD97A'],learn:['Schools','#F4A79A'],health:['Health','#9ADBC5'],brgy:['Barangay','#C7B8F0']};
+const L=[
+ {id:'hall',name:'Mendez Municipal Hall',cat:'civic',brgy:'Poblacion',blurb:'Seat of the town government and its front-line services.',body:'The municipal hall houses the mayor’s office, the Sangguniang Bayan and the offices residents visit most for permits, records and certificates.',tips:['Business permits and licensing','Civil registry: birth, marriage and death records','Treasury and real property tax payments']},
+ {id:'church',name:'St. Augustine Parish Church',cat:'faith',brgy:'Poblacion',blurb:'The town’s parish church and the heart of the fiesta.',body:'The parish church faces the plaza in the town proper. Its bell tower is one of the easiest landmarks to spot when you arrive in the Poblacion.',tips:['Daily and Sunday Masses','Town fiesta celebrations in August','Baptisms, weddings and parish records']},
+ {id:'plaza',name:'Town Plaza',cat:'park',brgy:'Poblacion',blurb:'Shade trees, benches and a fountain between church and hall.',body:'The plaza is where people meet, rest and gather for town events. It sits between the parish church and the municipal hall.',tips:['Fountain and shaded benches','Venue for programs and night events','Short walk to the market and church']},
+ {id:'market',name:'Mendez Public Market',cat:'trade',brgy:'Poblacion',blurb:'Fresh produce, meat, fish and everyday goods.',body:'The public market supplies the town and nearby barangays with fresh food from Cavite’s upland farms, along with dry goods and small eateries.',tips:['Vegetables and fruit from upland farms','Meat and fish sections','Carinderias for a quick meal']},
+ {id:'school',name:'Mendez Central School',cat:'learn',brgy:'Poblacion',blurb:'Public elementary school with an open field.',body:'The central school serves elementary pupils from the town proper. Its field also hosts sports days and community activities.',tips:['Kindergarten to Grade 6','Open field for sports and assemblies','Flag ceremony every Monday morning']},
+ {id:'rhu',name:'Rural Health Unit',cat:'health',brgy:'Poblacion',blurb:'Primary care, check-ups and vaccinations.',body:'The rural health unit provides consultations, maternal and child care, immunizations and health programs for residents.',tips:['Consultations and check-ups','Immunization schedules','Prenatal and child health programs']},
+ {id:'galicia',name:'Galicia Barangay Hall',cat:'brgy',brgy:'Galicia',blurb:'Barangay office for clearances and local concerns.',body:'The barangay hall is the first stop for local concerns, from barangay clearances to community mediation.',tips:['Barangay clearance and certificates','Lupon (community mediation)','Local announcements and programs']},
+ {id:'panungyan',name:'Panungyan Barangay Hall',cat:'brgy',brgy:'Panungyan',blurb:'Community office of Barangay Panungyan.',body:'Residents of Panungyan come here for certificates, local assistance and barangay assemblies.',tips:['Barangay clearance and IDs','Barangay assemblies','Health station referrals']}
+];
+const byId=Object.fromEntries(L.map(l=>[l.id,l]));
+
+/* ---------- iso drawing helpers ---------- */
+const TW=60,TH=30,G=5;
+const P=(x,y,z=0)=>[(x-y)*TW/2,(x+y)*TH/2-z];
+const f1=n=>Math.round(n*10)/10;
+const pts=a=>a.map(p=>P(...p).map(f1).join(',')).join(' ');
+const shade=(h,a)=>{if(h[0]!=='#')return h;let n=parseInt(h.slice(1),16),c=[n>>16,n>>8&255,n&255].map(v=>a<0?v*(1+a):v+(255-v)*a);return'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('')};
+const poly=(a,f,s,w=1.4)=>`<polygon points="${pts(a)}" fill="${f}" stroke="${s===undefined?shade(f,-.22):s}" stroke-width="${w}" stroke-linejoin="round"/>`;
+const box=(x,y,w,d,h,c,z=G)=>{const t=z+h,o=typeof c==='string'?{t:c,l:shade(c,-.07),r:shade(c,-.18)}:c;
+ return poly([[x,y+d,z],[x+w,y+d,z],[x+w,y+d,t],[x,y+d,t]],o.l,o.s)+poly([[x+w,y,z],[x+w,y+d,z],[x+w,y+d,t],[x+w,y,t]],o.r,o.s)+poly([[x,y,t],[x+w,y,t],[x+w,y+d,t],[x,y+d,t]],o.t,o.s)};
+const onL=(yf,a,f,s)=>poly(a.map(([x,z])=>[x,yf,z]),f,s);
+const onR=(xf,a,f,s)=>poly(a.map(([y,z])=>[xf,y,z]),f,s);
+const rq=(u,z,w,h)=>[[u,z],[u+w,z],[u+w,z+h],[u,z+h]];
+const winL=(x,yf,z,w=.3,h=13,g='#A9D8F2')=>onL(yf,rq(x,z,w,h),'#FFFFFF','#CFC6B8')+onL(yf,rq(x+.05,z+2,w-.1,h-4),g,'none');
+const winR=(xf,y,z,w=.3,h=13,g='#8CC3E3')=>onR(xf,rq(y,z,w,h),'#F4F1EC','#C4BBAD')+onR(xf,rq(y+.05,z+2,w-.1,h-4),g,'none');
+const arch=(u,z,w,h)=>{const a=[[u,z],[u+w,z]];for(let i=0;i<=8;i++){const t=i/8*Math.PI;a.push([u+w/2+w/2*Math.cos(t),z+h+w/2*TW*.5*Math.sin(t)])}return a};
+const gable=(x,y,w,d,h,rh,c,wall,o=.16,z=G)=>{x-=o;y-=o;w+=2*o;d+=2*o;h+=z;const m=y+d/2,t=h+rh;
+ return poly([[x,y,h],[x+w,y,h],[x+w,m,t],[x,m,t]],shade(c,-.12))+poly([[x+w,y,h],[x+w,y+d,h],[x+w,m,t]],shade(wall,-.18))+poly([[x,y+d,h],[x+w,y+d,h],[x+w,m,t],[x,m,t]],c)+poly([[x,y+d,h],[x+w,y+d,h],[x+w,y+d,h-3],[x,y+d,h-3]],shade(c,-.25))};
+const gableY=(x,y,w,d,h,rh,c,wall,o=.16,z=G)=>{x-=o;y-=o;w+=2*o;d+=2*o;h+=z;const m=x+w/2,t=h+rh;
+ return poly([[x,y,h],[x,y+d,h],[m,y+d,t],[m,y,t]],shade(c,-.12))+poly([[x,y+d,h],[x+w,y+d,h],[m,y+d,t]],shade(wall,-.06))+poly([[x+w,y,h],[x+w,y+d,h],[m,y+d,t],[m,y,t]],shade(c,-.1))};
+const hip=(x,y,w,d,h,rh,c,o=.14,z=G)=>{x-=o;y-=o;w+=2*o;d+=2*o;h+=z;const a=[x+w/2,y+d/2,h+rh];
+ return poly([[x,y+d,h],[x+w,y+d,h],a],c)+poly([[x+w,y,h],[x+w,y+d,h],a],shade(c,-.14))};
+const shadow=(x,y,w,d,z=G)=>`<polygon points="${pts([[x+.15,y-.05,z],[x+w+.45,y-.05,z],[x+w+.45,y+d+.1,z],[x+.15,y+d+.1,z]])}" fill="rgba(40,60,30,.13)"/>`;
+const sign=(x,yf,z,txt,bg='#FFFFFF',fg='#4A4A4A',w)=>{w=w||txt.length*.075+.3;const[ex,ey]=P(x+w/2,yf,z+5);
+ return onL(yf,rq(x,z,w,10),bg,shade(bg,-.25))+`<text transform="matrix(.894,.447,0,1,${f1(ex)},${f1(ey)})" text-anchor="middle" dy="2.6" font-family="Inter,sans-serif" font-weight="700" font-size="7" fill="${fg}">${txt}</text>`};
+const tree=(x,y,s=1,z=G)=>{const[a,b]=P(x,y,z);const r=11*s;
+ return `<g><ellipse cx="${f1(a+5)}" cy="${f1(b)}" rx="${f1(r*1.1)}" ry="${f1(r*.45)}" fill="rgba(40,60,30,.15)"/><rect x="${f1(a-2.5*s)}" y="${f1(b-16*s)}" width="${f1(5*s)}" height="${f1(16*s)}" rx="2" fill="#A8774E" stroke="#8A5E3B"/><g class="sway"><circle cx="${f1(a-r*.6)}" cy="${f1(b-20*s)}" r="${f1(r*.8)}" fill="#7CBF5E" stroke="#5E9E45" stroke-width="1.3"/><circle cx="${f1(a+r*.6)}" cy="${f1(b-19*s)}" r="${f1(r*.8)}" fill="#6DB152" stroke="#5E9E45" stroke-width="1.3"/><circle cx="${f1(a)}" cy="${f1(b-28*s)}" r="${f1(r)}" fill="#86C966" stroke="#5E9E45" stroke-width="1.3"/><circle cx="${f1(a-r*.35)}" cy="${f1(b-31*s)}" r="${f1(r*.38)}" fill="#A9DC8B"/></g></g>`};
+const bush=(x,y,z=G)=>{const[a,b]=P(x,y,z);return`<ellipse cx="${f1(a+3)}" cy="${f1(b)}" rx="11" ry="4" fill="rgba(40,60,30,.13)"/><circle cx="${f1(a-4)}" cy="${f1(b-5)}" r="6" fill="#7CBF5E" stroke="#5E9E45"/><circle cx="${f1(a+4)}" cy="${f1(b-6)}" r="7" fill="#86C966" stroke="#5E9E45"/>`};
+const SK=['#E9B48C','#C98E64','#F1C7A1','#B07A52'];let pc=0;
+const person=(x,y,shirt,pants='#5B7FA6',z=G)=>{const[a,b]=P(x,y,z);const sk=SK[pc%4],d=(pc++*.37%1.6).toFixed(2);
+ return`<g class="bob" style="animation-delay:-${d}s"><ellipse cx="${f1(a+2)}" cy="${f1(b)}" rx="5.5" ry="2.2" fill="rgba(40,60,30,.18)"/><rect x="${f1(a-3.5)}" y="${f1(b-9)}" width="3" height="9" rx="1.4" fill="${pants}"/><rect x="${f1(a+.5)}" y="${f1(b-9)}" width="3" height="9" rx="1.4" fill="${shade(pants,-.15)}"/><rect x="${f1(a-4.5)}" y="${f1(b-19)}" width="9" height="11" rx="3.5" fill="${shirt}" stroke="${shade(shirt,-.25)}"/><circle cx="${f1(a)}" cy="${f1(b-23.5)}" r="4.8" fill="${sk}" stroke="${shade(sk,-.2)}"/><path d="M${f1(a-4.8)} ${f1(b-24)}a4.8 4.8 0 0 1 9.6 0q-4.8-2.4-9.6 0" fill="#4A3426"/></g>`};
+const bench=(x,y,z=G)=>box(x,y,.5,.16,5,'#C98B55',z)+box(x,y-.02,.5,.05,10,'#B97B47',z);
+const flag=(x,y,z=G)=>{const[a,b]=P(x,y,z);return`<ellipse cx="${f1(a)}" cy="${f1(b)}" rx="5" ry="2" fill="#B9B2A6"/><line x1="${f1(a)}" y1="${f1(b)}" x2="${f1(a)}" y2="${f1(b-62)}" stroke="#9AA2AA" stroke-width="2.2" stroke-linecap="round"/><circle cx="${f1(a)}" cy="${f1(b-63)}" r="2.2" fill="#FFD97A"/><g class="wave"><path d="M${f1(a+1)} ${f1(b-60)}h22v7h-22z" fill="#5B8FD6"/><path d="M${f1(a+1)} ${f1(b-53)}h22v7h-22z" fill="#EE6B6B"/><path d="M${f1(a+1)} ${f1(b-60)}l10 7-10 7z" fill="#FFFFFF"/><circle cx="${f1(a+4.3)}" cy="${f1(b-53)}" r="1.6" fill="#FFD24D"/></g>`};
+
+/* ---------- landmark sprites ---------- */
+const S={};
+S.church=()=>{const x=1,y=.9,w=1.8,d=2.6,h=44,wall='#FBF2E2',roof='#F59A6A';let s=shadow(x,y,w+1,d+.8);
+ s+=box(x,y,w,d,h,wall)+winR(x+w,y+.4,G+16,.3,16)+winR(x+w,y+1.1,G+16,.3,16);
+ s+=gableY(x,y,w,d,h,30,roof,wall);
+ const[ra,rb]=P(x+w/2,y+d,G+h+12);s+=`<circle cx="${f1(ra)}" cy="${f1(rb)}" r="6" fill="#FFE3A8" stroke="#D9B36A" stroke-width="1.4"/><path d="M${f1(ra-6)} ${f1(rb)}h12M${f1(ra)} ${f1(rb-6)}v12" stroke="#D9B36A" stroke-width="1"/>`;
+ s+=onL(y+d,arch(x+.62,G,.56,16),'#B86B48','#8E4C30')+winL(x+.18,y+d,G+20,.26,12,'#F2C27A')+winL(x+1.36,y+d,G+20,.26,12,'#F2C27A');
+ s+=box(x+.55,y+d,.7,.35,4,'#E8DFD0');
+ const tx=x+w+.05,ty=y+1.75,tw=.95,td=.9,th=86;s+=box(tx,ty,tw,td,th,wall);
+ s+=onL(ty+td,arch(tx+.3,G+th-30,.36,10),'#5E4636','#4A372A')+onR(tx+tw,arch(ty+.28,G+th-30,.34,10),'#4E3A2E','#3E2E24');
+ const[ba,bb]=P(tx+.48,ty+td,G+th-22);s+=`<circle cx="${f1(ba)}" cy="${f1(bb)}" r="4" fill="#FFD24D" stroke="#C99A2E"/>`;
+ s+=winL(tx+.32,ty+td,G+28,.3,16,'#F2C27A')+box(tx-.04,ty-.04,tw+.08,td+.08,4,'#EFE4D2',G+th);
+ s+=hip(tx,ty,tw,td,th+4,34,roof);
+ const[ca,cb]=P(tx+tw/2,ty+td/2,G+th+38);s+=`<path d="M${f1(ca)} ${f1(cb)}v-18M${f1(ca-6)} ${f1(cb-12)}h12" stroke="#E08A52" stroke-width="3.4" stroke-linecap="round"/>`;
+ return{s,k:x+y+2.2,lab:[x+1.4,y+1.6,G+150]}};
+S.plaza=()=>{const x=3.9,y=3.9;let s=box(x,y,1.4,1.4,7,'#ECE6DA')+poly([[x+.18,y+.18,G+7.2],[x+1.22,y+.18,G+7.2],[x+1.22,y+1.22,G+7.2],[x+.18,y+1.22,G+7.2]],'#9FD3F0','#7DB8DA');
+ s+=box(x+.6,y+.6,.2,.2,22,'#F1ECE3');const[a,b]=P(x+.7,y+.7,G+30);
+ s+=`<ellipse cx="${f1(a)}" cy="${f1(b+2)}" rx="10" ry="4" fill="#BFE5F7" stroke="#8CC3E3"/><g class="spray"><circle cx="${f1(a)}" cy="${f1(b-5)}" r="3" fill="#CFEBFA"/><circle cx="${f1(a-6)}" cy="${f1(b+1)}" r="2.2" fill="#CFEBFA"/><circle cx="${f1(a+6)}" cy="${f1(b+1)}" r="2.2" fill="#CFEBFA"/></g>`;
+ s+=bench(3.3,5.5)+bench(5.5,3.3)+person(3.55,5.7,'#9FD3F0','#6A6A8C');
+ return{s,k:x+y+1.4,lab:[x+1.3,y+1.3,G+46]}};
+S.hall=()=>{const x=9,y=1.1,w=3.6,d=2.2,h=52,wall='#FAF8F3';let s=shadow(x,y,w,d);
+ s+=box(x,y,w,d,h,wall);
+ for(const r of[G+8,G+30])for(const u of[9.2,9.65,11.6,12.05])s+=winL(u,y+d,r,.3,14);
+ for(const r of[G+8,G+30])for(const v of[1.4,2.4])s+=winR(x+w,v,r,.34,14);
+ s+=box(x-.04,y-.04,w+.08,d+.08,6,{t:'#FFD97A',l:'#F5C95E',r:'#E8B84A'},G+h);
+ s+=poly([[x+.2,y+.2,G+h+6.2],[x+w-.2,y+.2,G+h+6.2],[x+w-.2,y+d-.2,G+h+6.2],[x+.2,y+d-.2,G+h+6.2]],'#8EC9EE','#6FB2DD');
+ const px=10.15,pw=1.3;s+=box(px,y+d,pw,.45,44,'#FFFFFF');
+ s+=onL(y+d+.45,arch(px+.42,G,.46,18),'#7FB6DE','#5C98C4');
+ for(const u of[px+.06,px+pw-.16])s+=onL(y+d+.45,rq(u,G,.1,44),'#F1EEE8','#D8D2C6');
+ s+=gableY(px,y+d,pw,.45,44,16,'#8EC9EE','#FFFFFF',.08);
+ s+=sign(px+.05,y+d+.46,G+28,'MUNICIPYO','#FFFFFF','#3E6E99',1.2);
+ s+=box(px+.15,y+d+.45,1,.25,3,'#E6E0D5');
+ return{s,k:x+y+3,lab:[x+1.8,y+1.1,G+96]}};
+S.rhu=()=>{const x=12,y=4.1,w=1.5,d=1.15,h=30,wall='#FFFFFF';let s=shadow(x,y,w,d)+box(x,y,w,d,h,wall);
+ s+=box(x-.05,y-.05,w+.1,d+.1,5,{t:'#9ADBC5',l:'#86CBB3',r:'#72B9A0'},G+h);
+ s+=onL(y+d,rq(x+.55,G,.38,18),'#9ADBC5','#6FB59D')+winL(x+.12,y+d,G+8,.3,12)+winL(x+1.08,y+d,G+8,.3,12)+winR(x+w,y+.4,G+8,.34,12);
+ const c=x+.74,z=G+21;s+=onL(y+d,rq(c-.05,z,.1,8),'#45A884','none')+onL(y+d,rq(c-.13,z+3,.26,2.4),'#45A884','none');
+ return{s,k:x+y+1.3,lab:[x+.75,y+.6,G+66]}};
+S.market=()=>{const x=.9,y=8.9,w=3.3,d=1.8,h=34,wall='#FFE6A6',roof='#F59A6A';let s=shadow(x,y,w,d)+box(x,y,w,d,h,wall);
+ s+=winR(x+w,y+.5,G+10,.5,14);
+ for(let i=0;i<5;i++)s+=onL(y+d,rq(x+.2+i*.62,G,.42,20),'#8C6A4E','#6D5039');
+ s+=gable(x,y,w,d,h,20,roof,wall);
+ const n=11,sw=(w+.1)/n,z1=G+26,z2=G+16,yo=y+d+.5;
+ for(let i=0;i<n;i++){const u=x-.05+i*sw;s+=poly([[u,y+d,z1],[u+sw,y+d,z1],[u+sw,yo,z2],[u,yo,z2]],i%2?'#FFF6E0':'#F59A6A',i%2?'#E6D5AE':'#D97C4A',1)}
+ for(let i=0;i<n;i++){const u=x-.05+i*sw;s+=poly([[u,yo,z2],[u+sw,yo,z2],[u+sw,yo,z2-4],[u,yo,z2-4]],i%2?'#F0E4C6':'#E5834F','none')}
+ s+=box(x+.3,y+d+.15,.4,.3,6,'#C98B55')+box(x+.35,y+d+.18,.3,.22,3,'#EE7B5B',G+6)+box(x+1.3,y+d+.15,.4,.3,6,'#C98B55')+box(x+1.35,y+d+.18,.3,.22,3,'#9BCF6A',G+6)+box(x+2.4,y+d+.15,.4,.3,6,'#C98B55')+box(x+2.45,y+d+.18,.3,.22,3,'#FFCB52',G+6);
+ s+=sign(x+1.15,y+d,G+h-6,'PALENGKE','#FFFFFF','#B65A2E',1.05);
+ return{s,k:x+y+2.6,lab:[x+1.7,y+.9,G+76]}};
+S.school=()=>{const x=8.9,y=8.9,w=3.8,d=1.4,h=36,wall='#FFF1C7',roof='#F28B72';let s=shadow(x,y,w,d)+box(x,y,w,d,h,wall);
+ for(let i=0;i<6;i++)s+=winL(x+.22+i*.6,y+d,G+12,.34,14);
+ s+=onL(y+d,rq(x+1.75,G,.32,16),'#A6714E','#87563A')+winR(x+w,y+.5,G+12,.4,14);
+ s+=gable(x,y,w,d,h,20,roof,wall);
+ s+=sign(x+1.35,y+d,G+h-8,'CENTRAL SCHOOL','#FFFFFF','#B2503A',1.15);
+ return{s,k:x+y+2.4,lab:[x+1.9,y+.7,G+72]}};
+const bhall=(x,y,wall,roof,txt)=>{const w=1.3,d=1.1,h=26;let s=shadow(x,y,w,d)+box(x,y,w,d,h,wall);
+ s+=onL(y+d,rq(x+.5,G,.32,16),'#8E6A50','#6D5039')+winL(x+.12,y+d,G+8,.28,11)+winR(x+w,y+.4,G+8,.32,11);
+ s+=hip(x,y,w,d,h,22,roof)+sign(x+.2,y+d,G+18,txt,'#FFFFFF','#555',.9);
+ return{s,k:x+y+1.2,lab:[x+.65,y+.55,G+60]}};
+S.galicia=()=>bhall(4.1,12.2,'#FFE9A8','#7BBDE8','BRGY HALL');
+S.panungyan=()=>bhall(12.5,12.4,'#D6EEF9','#FFC85C','BRGY HALL');
+
+const house=(x,y,wall,roof,w=1.2,d=1,h=26)=>shadow(x,y,w,d)+box(x,y,w,d,h,wall)+winL(x+.15,y+d,G+8,.28,11)+onL(y+d,rq(x+.7,G,.3,15),'#A6714E','#87563A')+winR(x+w,y+.35,G+8,.3,11)+gable(x,y,w,d,h,18,roof,wall);
+
+/* ---------- scene ---------- */
+const Q={nw:[],ne:[],sw:[],se:[]},add=(q,k,s)=>Q[q].push({k,s});
+const LM={nw:['church','plaza'],ne:['hall','rhu'],sw:['market','galicia'],se:['school','panungyan']};
+const labs={};
+for(const q in LM)for(const id of LM[q]){const r=S[id](),l=byId[id];labs[id]=r.lab;
+ add(q,r.k,`<g class="lm" data-id="${id}" tabindex="0" role="button" aria-label="${l.name}">${r.s}</g>`)}
+[['nw',.9,4.7,1.1],['nw',5.1,.9,1],['nw',1,5.3,.9],['nw',3,.6,.8],['ne',8.9,.8,.9],['ne',13.3,.9,1.1],['ne',13.2,2.9,.9],['sw',.9,11.6,.9],['sw',5.2,9.1,1],['sw',3.1,13.3,.8],['se',13.3,9,1.1],['se',8.8,13.2,1],['se',13.2,10.9,.8]]
+ .forEach(([q,x,y,s])=>add(q,x+y,tree(x,y,s)));
+[['nw',2.3,4.9],['ne',11.3,4.9],['sw',5.2,11],['se',12.8,11.5]].forEach(([q,x,y])=>add(q,x+y,bush(x,y)));
+add('ne',8.9+4.3,flag(8.9,4.3));add('se',9.05+10.95,flag(9.05,10.95));
+add('nw',4.9+5.9,person(4.9,5.9,'#F59A6A'));add('nw',2.6+3.9,person(2.6,3.9,'#FFD97A','#7A6A5A'));
+add('ne',10.1+4.8,person(10.1,4.8,'#9ADBC5'));add('ne',12.6+.8,person(12.6,.8,'#F28B72'));
+add('sw',1.6+11.5,person(1.6,11.5,'#9FD3F0'));add('sw',2.9+11.6,person(2.9,11.6,'#F4A79A','#6A6A8C'));add('sw',.7+12.9,house(.7,12.6,'#FFFFFF','#F28B72',1.3,1.1));
+add('se',10.4+12,person(10.4,12,'#FFD97A'));add('se',11.4+11.4,person(11.4,11.4,'#F59A6A'));add('se',9.8+11.2,person(9.8,11.2,'#9FD3F0'));
+add('ne',13.3+5.8,'');add('nw',.6+1.5,'');
+
+let g='';
+const V='var(--';
+g+=box(-.5,-.5,15,15,24,{t:V+'walk)',l:V+'walkL)',r:V+'walkR)',s:V+'walkR)'},-24);
+g+=poly([[-.5,6.1,0],[14.5,6.1,0],[14.5,7.9,0],[-.5,7.9,0]],V+'road)','none')+poly([[6.1,-.5,0],[7.9,-.5,0],[7.9,14.5,0],[6.1,14.5,0]],V+'road)','none');
+for(let i=0;i<15;i++){if(i>=5&&i<=8)continue;g+=poly([[i+.15,6.96,0],[i+.65,6.96,0],[i+.65,7.04,0],[i+.15,7.04,0]],'#FFFFFF','none')+poly([[6.96,i+.15,0],[7.04,i+.15,0],[7.04,i+.65,0],[6.96,i+.65,0]],'#FFFFFF','none')}
+for(let i=0;i<6;i++){const v=6.25+i*.28;g+=poly([[5.75,v,0],[6.05,v,0],[6.05,v+.14,0],[5.75,v+.14,0]],'rgba(255,255,255,.85)','none')}
+const GR={t:V+'grass)',l:V+'grassL)',r:V+'grassR)',s:V+'grassR)'};
+for(const[x,y]of[[.35,.35],[8.35,.35],[.35,8.35],[8.35,8.35]])g+=box(x-.6,y-.6,5.85,5.85,G,GR,0);
+g+=poly([[3.15,3.15,G],[5.85,3.15,G],[5.85,5.85,G],[3.15,5.85,G]],V+'walk)',V+'walkR)');
+g+=poly([[.7,10.9,G],[4,10.9,G],[4,11.9,G],[.7,11.9,G]],V+'walk)','none');
+g+=poly([[9.3,10.7,G],[12.5,10.7,G],[12.5,13.2,G],[9.3,13.2,G]],V+'field)','rgba(255,255,255,.9)');
+g+=poly([[10.9,10.7,G],[10.94,10.7,G],[10.94,13.2,G],[10.9,13.2,G]],'rgba(255,255,255,.9)','none');
+g+=poly([[9.85,10.7,G],[11.85,10.7,G],[11.85,10.7,G]],'none','none');
+g+=poly([[10.15,1.2+2.2+.45,G],[11.15,3.85,G],[11.15,5.2,G],[10.15,5.2,G]],V+'walk)','none');
+
+const srt=q=>Q[q].sort((a,b)=>a.k-b.k).map(o=>o.s).join('');
+const jeep=()=>{let s=box(-.7,7.15,1.4,.5,16,{t:'#EEF1F3',l:'#E2E6EA',r:'#C9CFD5'},0);
+ s+=onL(7.65,rq(-.65,3,1.3,3),'#EE6B6B','none')+onL(7.65,rq(-.65,6,1.3,2),'#FFD24D','none');
+ for(let i=0;i<4;i++)s+=onL(7.65,rq(-.55+i*.3,9,.2,5),'#7FB6DE','none');
+ s+=box(.7,7.2,.35,.4,10,{t:'#DDE3E8',l:'#CED5DB',r:'#B7C0C8'},0)+onR(1.05,rq(7.25,6,.3,3),'#7FB6DE','none');
+ s+=box(-.75,7.12,1.5,.56,3,{t:'#5B8FD6',l:'#4F81C6',r:'#4373B5'},16);
+ const[a,b]=P(.95,7.4,15);s+=`<path d="M${f1(a)} ${f1(b)}l5-12" stroke="#C0C7CE" stroke-width="2" stroke-linecap="round"/><circle cx="${f1(a+5)}" cy="${f1(b-13)}" r="2.4" fill="#FFD24D"/>`;
+ for(const u of[-.4,.5]){const[c,d]=P(u,7.65,1);s+=`<ellipse cx="${f1(c)}" cy="${f1(d)}" rx="3.6" ry="4.4" fill="#3B3F45"/>`}
+ return s};
+const trike=()=>{let s=box(-.3,6.3,.6,.32,12,{t:'#FFD97A',l:'#F5C95E',r:'#E8B84A'},0)+box(.3,6.4,.3,.15,8,{t:'#EE6B6B',l:'#E05C5C',r:'#C94B4B'},0)+box(-.35,6.25,.7,.42,2,'#8EC9EE',12);
+ for(const u of[-.2,.45]){const[c,d]=P(u,6.62,1);s+=`<ellipse cx="${f1(c)}" cy="${f1(d)}" rx="3" ry="3.6" fill="#3B3F45"/>`}return s};
+const mv=(inner,from,to,dur,begin)=>`<g opacity="0">${inner}<animateTransform attributeName="transform" type="translate" from="${P(from,0).map(f1).join(' ')}" to="${P(to,0).map(f1).join(' ')}" dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.06;.94;1" dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/></g>`;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cars=RM?`<g transform="translate(${P(10,0).map(f1).join(' ')})">${jeep()}</g>`:mv(jeep(),-1.5,15.5,16,0)+mv(trike(),15.5,-1.5,13,-5);
+
+let pins='';
+for(const id in labs){const l=byId[id],[a,b]=P(...labs[id]),w=Math.round(l.name.length*6.3+34),c=CATS[l.cat][1];
+ pins+=`<g class="pinw" data-id="${id}" transform="translate(${f1(a)} ${f1(b)})"><g class="pin" style="animation-delay:-${(a%3+3)%3}s"><path d="M-6 9 0 16 6 9" fill="var(--card)" stroke="var(--line)"/><rect x="${-w/2}" y="-14" width="${w}" height="24" rx="12" fill="var(--card)" stroke="var(--line)"/><circle cx="${-w/2+13}" cy="-2" r="4.5" fill="${c}"/><text x="${-w/2+23}" y="2.5" font-family="Inter,sans-serif" font-weight="600" font-size="12" fill="var(--ink)">${l.name}</text></g></g>`}
+
+const svg=document.getElementById('map');
+svg.innerHTML=`<g>${g}${srt('nw')}${srt('ne')}${cars}${srt('sw')}${srt('se')}</g><g>${pins}</g>`;
+
+/* ---------- view: pan & zoom ---------- */
+const H0=[-462,-130,924,600];let vb=[...H0];
+const setVB=()=>svg.setAttribute('viewBox',vb.map(f1).join(' '));
+const fit=()=>{const r=svg.getBoundingClientRect(),ar=r.width/r.height;vb=[...H0];if(ar<1){const w=H0[2]*.7;vb=[-w/2,H0[1]+40,w,w/ar]}setVB()};
+fit();
+const zoom=(f,cx=vb[0]+vb[2]/2,cy=vb[1]+vb[3]/2)=>{const nw=Math.min(Math.max(vb[2]*f,280),1500),k=nw/vb[2];vb=[cx-(cx-vb[0])*k,cy-(cy-vb[1])*k,nw,vb[3]*k];setVB();hideCard()};
+document.getElementById('zin').onclick=()=>zoom(.8);
+document.getElementById('zout').onclick=()=>zoom(1.25);
+document.getElementById('zre').onclick=()=>{fit();hideCard()};
+svg.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();const r=svg.getBoundingClientRect(),k=Math.max(vb[2]/r.width,vb[3]/r.height);zoom(e.deltaY>0?1.1:.9,vb[0]+vb[2]/2+(e.clientX-r.left-r.width/2)*k,vb[1]+vb[3]/2+(e.clientY-r.top-r.height/2)*k)},{passive:false});
+let drag=null,moved=false;
+svg.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,v:[...vb]};moved=false});
+addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!moved&&Math.hypot(dx,dy)<5)return;
+ if(!moved){moved=true;svg.classList.add('drag');hideCard()}const r=svg.getBoundingClientRect(),k=Math.max(vb[2]/r.width,vb[3]/r.height);vb[0]=drag.v[0]-dx*k;vb[1]=drag.v[1]-dy*k;setVB()});
+addEventListener('pointerup',()=>{drag=null;svg.classList.remove('drag')});
+new ResizeObserver(()=>{if(!moved)fit()}).observe(svg);
+
+/* ---------- hover card, panel ---------- */
+const wrap=document.getElementById('explore'),card=document.getElementById('card'),panel=document.getElementById('panel');
+const lmEl=id=>svg.querySelector(`.lm[data-id="${id}"]`),pinEl=id=>svg.querySelector(`.pinw[data-id="${id}"]`);
+const catHTML=l=>`<span class="cat"><i style="background:${CATS[l.cat][1]}"></i>${CATS[l.cat][0]} · ${l.brgy}</span>`;
+let cur=null,openId=null;
+const showCard=id=>{const l=byId[id],el=lmEl(id);if(!el||openId)return;
+ for(const e of svg.querySelectorAll('.on'))e.classList.remove('on');el.classList.add('on');pinEl(id).classList.add('on');cur=id;
+ card.innerHTML=`${catHTML(l)}<h3>${l.name}</h3><p>${l.blurb}</p><div class="go">Click to explore →</div>`;
+ const r=el.getBoundingClientRect(),w=wrap.getBoundingClientRect(),cw=card.offsetWidth,ch=card.offsetHeight;
+ let x=r.right-w.left+12;if(x+cw>w.width-12)x=r.left-w.left-cw-12;x=Math.max(12,Math.min(x,w.width-cw-12));
+ let y=r.top-w.top+r.height/2-ch/2;y=Math.max(12,Math.min(y,w.height-ch-12));
+ card.style.left=x+'px';card.style.top=y+'px';card.classList.add('show')};
+function hideCard(){card.classList.remove('show');if(!openId)for(const e of svg.querySelectorAll('.on'))e.classList.remove('on');cur=null}
+const preview=id=>{const el=lmEl(id),b=el.getBBox(),p=12,c=el.cloneNode(true);c.removeAttribute('tabindex');c.removeAttribute('role');c.removeAttribute('class');c.removeAttribute('data-id');
+ return`<svg viewBox="${f1(b.x-p)} ${f1(b.y-p)} ${f1(b.width+2*p)} ${f1(b.height+2*p)}" aria-hidden="true">${c.outerHTML}</svg>`};
+const fill=id=>{const l=byId[id];
+ document.getElementById('pArt').innerHTML=preview(id);
+ document.getElementById('pBody').innerHTML=`${catHTML(l)}<h2>${l.name}</h2><p>${l.body}</p><ul style="--c:${CATS[l.cat][1]}">${l.tips.map(t=>`<li>${t}</li>`).join('')}</ul><div class="meta"><span>Barangay <b>${l.brgy}</b></span><span>·</span><span>Sample details, verify before publishing</span></div>`};
+const open=id=>{const el=lmEl(id);hideCard();openId=null;for(const e of svg.querySelectorAll('.on'))e.classList.remove('on');
+ el.classList.add('on');pinEl(id).classList.add('on');el.classList.remove('pop');void el.getBBox();el.classList.add('pop');
+ setTimeout(()=>{el.classList.remove('pop');fill(id);openId=id;panel.classList.add('open');panel.setAttribute('aria-hidden','false');document.getElementById('close').focus({preventScroll:true})},RM?0:420)};
+const close=()=>{if(!openId)return;const id=openId;openId=null;panel.classList.remove('open');panel.setAttribute('aria-hidden','true');for(const e of svg.querySelectorAll('.on'))e.classList.remove('on');lmEl(id).focus({preventScroll:true})};
+const step=d=>{const vis=L.filter(l=>filter==='all'||l.cat===filter),i=vis.findIndex(l=>l.id===openId);open(vis[(i+d+vis.length)%vis.length].id)};
+document.getElementById('close').onclick=close;
+document.getElementById('prev').onclick=()=>step(-1);
+document.getElementById('next').onclick=()=>step(1);
+addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+
+const hit=e=>e.target.closest('[data-id]')?.dataset.id;
+svg.addEventListener('pointerover',e=>{const id=hit(e);if(id&&id!==cur&&!drag)showCard(id)});
+svg.addEventListener('pointerout',e=>{const id=hit(e);if(id&&!e.relatedTarget?.closest?.(`[data-id="${id}"]`))hideCard()});
+svg.addEventListener('click',e=>{const id=hit(e);if(!id||moved)return;open(id)});
+svg.addEventListener('focusin',e=>{const id=hit(e);if(id)showCard(id)});
+svg.addEventListener('focusout',()=>hideCard());
+svg.addEventListener('keydown',e=>{const id=hit(e);if(id&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(id)}});
+
+/* ---------- filters ---------- */
+let filter='all';
+const chips=document.getElementById('chips');
+const used=[...new Set(L.map(l=>l.cat))];
+chips.innerHTML=`<button id="f-all" data-f="all" aria-pressed="true">All</button>`+used.map(c=>`<button id="f-${c}" data-f="${c}" aria-pressed="false"><i style="background:${CATS[c][1]}"></i>${CATS[c][0]}</button>`).join('');
+chips.onclick=e=>{const b=e.target.closest('button');if(!b)return;filter=b.dataset.f;
+ for(const x of chips.children)x.setAttribute('aria-pressed',x===b);
+ for(const l of L){const off=filter!=='all'&&l.cat!==filter;lmEl(l.id).classList.toggle('dim',off);pinEl(l.id).classList.toggle('dim',off)}
+ if(openId&&filter!=='all'&&byId[openId].cat!==filter)close()};
+
+/* ---------- landmark list ---------- */
+document.getElementById('grid').innerHTML=L.map(l=>`<button class="lc" data-go="${l.id}"><div class="pv">${preview(l.id)}</div><div class="tx">${catHTML(l)}<h3>${l.name}</h3><p>${l.blurb}</p></div></button>`).join('');
+document.getElementById('grid').onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;wrap.scrollIntoView({behavior:RM?'auto':'smooth',block:'center'});setTimeout(()=>open(b.dataset.go),RM?0:450)};
+}
+</script>
+</body>
+</html>

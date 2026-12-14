@@ -1,0 +1,4 @@
+# Remotion project for the promo videos (own git repo, ~850 MB with node_modules)
+promo-video/
+node_modules/
+.DS_Store
