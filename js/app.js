@@ -32,7 +32,7 @@
   const BOUNDS = [[120.8704, 14.1101], [120.9240, 14.1483]];
 
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const catHTML = l => `<span class="cat"><i style="background:${CATS[l.cat].color}"></i>${esc(CATS[l.cat].label)} · ${esc(l.brgy)}</span>`;
+  const catHTML = l => `<span class="cat">${esc(CATS[l.cat].label)} · ${esc(l.brgy)}</span>`;
 
   /* ---------- map ---------- */
   const map = new maplibregl.Map({
@@ -99,7 +99,7 @@
     el.setAttribute('role', 'button');
     el.setAttribute('aria-label', l.name);
     el.style.zIndex = 10 + i;
-    el.innerHTML = `<div class="lab"><i style="background:${CATS[l.cat].color}"></i>${esc(l.name)}</div><div class="spr" style="--w:${sp.w.toFixed(0)};animation-delay:-${(i * .7) % 4.5}s">${sp.svg}</div>`;
+    el.innerHTML = `<div class="lab">${esc(l.name)}</div><div class="spr" style="--w:${sp.w.toFixed(0)};animation-delay:-${(i * .7) % 4.5}s">${sp.svg}</div>`;
     markers[l.id] = new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, 10] }).setLngLat([l.lng, l.lat]).addTo(map);
   });
   scale();

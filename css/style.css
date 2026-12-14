@@ -75,7 +75,6 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:12px;flex-
 .search:focus-within{outline:3px solid var(--focus);outline-offset:2px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:0 15px;height:44px;cursor:pointer;font-weight:500;font-size:15px;display:flex;align-items:center;gap:8px;transition:background .2s,border-color .2s}
-.chips button i{width:10px;height:10px;border-radius:50%;display:block}
 .chips button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 
 /* map */
@@ -123,9 +122,8 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:12px;flex-
 .mk:focus-visible .lab{outline:3px solid var(--focus);outline-offset:2px}
 .far .mk:focus-visible .spr{outline:3px solid var(--focus);outline-offset:4px;border-radius:12px}
 .mk.hide-lab:not(.on) .lab{opacity:0;transform:translateY(4px);pointer-events:none}
-.mk .lab{display:flex;align-items:center;gap:6px;white-space:nowrap;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 8px;font:600 12px Figtree,sans-serif;color:var(--ink);box-shadow:0 4px 12px rgba(30,40,50,.08);margin-bottom:4px;transition:opacity .25s,transform .25s}
-.mk .lab i{width:8px;height:8px;border-radius:50%;display:block}
-.mid .mk .lab{font-size:11px;padding:2px 8px 2px 6px;gap:5px;margin-bottom:2px}
+.mk .lab{display:flex;align-items:center;gap:6px;white-space:nowrap;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font:600 12px Figtree,sans-serif;color:var(--ink);box-shadow:0 4px 12px rgba(30,40,50,.08);margin-bottom:4px;transition:opacity .25s,transform .25s}
+.mid .mk .lab{font-size:11px;padding:2px 8px;gap:5px;margin-bottom:2px}
 .mid .mk .lab i{width:7px;height:7px}
 .mk.on .lab{background:var(--ink);color:#fff;border-color:var(--ink)}
 .far .mk .lab{opacity:0;transform:translateY(4px);pointer-events:none}
@@ -157,7 +155,6 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:12px;flex-
 #card p{margin:0;font-size:14px;color:var(--mute);line-height:1.45}
 #card .go{margin-top:10px;font-size:13px;font-weight:600}
 .cat{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--mute)}
-.cat i{width:9px;height:9px;border-radius:50%;display:block}
 
 /* detail panel */
 #panel{position:absolute;z-index:8;top:16px;right:16px;bottom:16px;width:min(380px,calc(100% - 32px));background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:0 20px 50px rgba(30,40,50,.18);display:flex;flex-direction:column;transform:translateX(calc(100% + 40px));transition:transform .5s cubic-bezier(.16,1,.3,1);overflow:hidden}
@@ -176,7 +173,6 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:12px;flex-
 #panel p{margin:0 0 14px}
 #panel ul{margin:0 0 18px;padding:0;list-style:none;display:grid;gap:8px}
 #panel li{display:flex;gap:10px;align-items:flex-start;font-size:15px}
-#panel li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--c,var(--green));margin-top:8px}
 #panel .dir{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:999px;background:var(--ink);color:#fff;text-decoration:none;font-weight:600;font-size:15px}
 #panel .meta{margin-top:16px;font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:12px}
 .pbtn{position:absolute;top:12px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);cursor:pointer;display:grid;place-items:center;color:var(--ink);transition:background .2s}
