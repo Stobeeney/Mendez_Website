@@ -35,6 +35,7 @@ Then open http://localhost:5500. You need a web server, because opening `index.h
 | `data/roads.json` | Mendez road network from OpenStreetMap (fetched 2026-12-13) |
 | `data/mendez-boundary.geojson` | Municipal boundary of Mendez, from OpenStreetMap |
 | `images/` | Landmark photos from Wikimedia Commons (see Photo credits) |
+| `events.html`, `js/events.js` | Events and announcements page. Add events to the list in `js/events.js`; it shows "No events yet" while the list is empty |
 | `diorama.html` | Earlier fully illustrated (non-geographic) version |
 | `mendez-ad.mp4`, `mendez-ad-8s.mp4` | Promo videos: about 50 s with a Taglish voiceover, and an 8 s cut with sound effects only |
 
