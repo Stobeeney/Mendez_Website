@@ -80,7 +80,7 @@
   const wrap = document.getElementById('explore');
   const scale = () => {
     const z = map.getZoom();
-    const s = Math.min(.95, Math.max(.16, .5 * Math.pow(1.45, z - 16)));
+    const s = Math.min(.65, Math.max(.11, .33 * Math.pow(1.45, z - 16))); // about a third smaller than before, so the town looks less crowded
     wrap.style.setProperty('--s', s.toFixed(3));
     wrap.classList.toggle('far', z < 12);
     wrap.classList.toggle('mid', z < 15);
