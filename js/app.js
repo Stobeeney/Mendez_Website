@@ -167,11 +167,20 @@
     }
     document.getElementById('pBody').innerHTML = `<h2>${esc(l.name)}</h2>${catHTML(l)}
       <section class="trip" id="trip" aria-live="polite"></section>
+      <button class="more" id="pMore" aria-expanded="false">More details</button>
       <p>${esc(l.body)}</p>
       <ul style="--c:${CATS[l.cat].color}">${l.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
       <a class="dir" href="https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}" target="_blank" rel="noopener">Open in Google Maps</a>
       <div class="meta">Location from OpenStreetMap. Description is sample text.</div>`;
     window.renderTrip?.(l);
+    // phones: the sheet starts small; "More details" opens the description, tips and photo credit
+    panel.classList.remove('full');
+    const more = document.getElementById('pMore');
+    more.onclick = () => {
+      const full = panel.classList.toggle('full');
+      more.setAttribute('aria-expanded', full);
+      more.textContent = full ? 'Less' : 'More details';
+    };
   };
   const open = id => {
     const l = byId[id], el = mkEl(id);
@@ -181,7 +190,7 @@
     el.classList.add('on'); el.style.zIndex = 999;
     el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
     const wide = wrap.clientWidth > 700;
-    map.flyTo({ center: [l.lng, l.lat], zoom: Math.max(map.getZoom(), 17.2), pitch: 55, offset: wide ? [-180, 60] : [0, -90], duration: RM ? 0 : 1100, essential: true });
+    map.flyTo({ center: [l.lng, l.lat], zoom: Math.max(map.getZoom(), 17.2), pitch: 55, offset: wide ? [-180, 60] : [0, -40], duration: RM ? 0 : 1100, essential: true });
     setTimeout(() => {
       el.classList.remove('pop');
       fill(id);

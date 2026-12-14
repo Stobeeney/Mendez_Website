@@ -173,11 +173,26 @@
       <p class="hint">Walking the whole way: ${isFinite(trip.walk.meters) ? `${km(trip.walk.meters)}, about ${mins(trip.walk.minutes)}` : 'no footpath found'}.</p>
       <p class="fine">Estimated from road types in OpenStreetMap: jeeps on main roads, tricycles and bukyo on almost any street, even small roads. Routes and fares are not official.</p>`;
     box.querySelectorAll('.mode[data-m]').forEach(b => b.onclick = () => pick(b.dataset.m, true));
+    // phones: the vehicles sit side by side; swiping to one picks it
+    const row = box.querySelector('.modes');
+    let swipeT;
+    row.addEventListener('scroll', () => {
+      clearTimeout(swipeT);
+      swipeT = setTimeout(() => {
+        if (row.scrollWidth <= row.clientWidth + 2) return;
+        const x = row.getBoundingClientRect().left;
+        const card = [...row.children].reduce((a, c) => Math.abs(c.getBoundingClientRect().left - x) < Math.abs(a.getBoundingClientRect().left - x) ? c : a);
+        if (card.dataset.m && card.getAttribute('aria-checked') !== 'true') pick(card.dataset.m, true);
+      }, 140);
+    }, { passive: true });
     if (best) pick(best, false);
   };
 
   function pick(m, fit) {
-    document.querySelectorAll('#trip .mode[data-m]').forEach(b => b.setAttribute('aria-checked', b.dataset.m === m));
+    document.querySelectorAll('#trip .mode[data-m]').forEach(b => {
+      b.setAttribute('aria-checked', b.dataset.m === m);
+      if (b.dataset.m === m && fit) b.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'nearest', inline: 'start' });
+    });
     const t = trip.modes[m]; if (!t?.ok) return;
     const f = (kind, line, color) => ({ type: 'Feature', properties: { kind, color }, geometry: { type: 'LineString', coordinates: line } });
     draw({ type: 'FeatureCollection', features: [f('walk', t.lines.walk1, '#555'), f('walk', t.lines.walk2, '#555'), f('ride', t.lines.ride, t.color)] });
@@ -185,7 +200,7 @@
     const all = [...t.lines.walk1, ...t.lines.ride, ...t.lines.walk2];
     const b = all.reduce((b, p) => [[Math.min(b[0][0], p[0]), Math.min(b[0][1], p[1])], [Math.max(b[1][0], p[0]), Math.max(b[1][1], p[1])]], [[180, 90], [-180, -90]]);
     const wide = wrap.clientWidth > 700;
-    const go = () => map.fitBounds(b, { padding: wide ? { top: 70, bottom: 50, left: 60, right: 430 } : { top: 60, bottom: wrap.clientHeight * .7, left: 30, right: 30 }, pitch: 40, maxZoom: 17, duration: RM ? 0 : 900 });
+    const go = () => map.fitBounds(b, { padding: wide ? { top: 70, bottom: 50, left: 60, right: 430 } : { top: 60, bottom: document.getElementById('panel').offsetHeight + 24, left: 30, right: 30 }, pitch: 40, maxZoom: 17, duration: RM ? 0 : 900 });
     if (fit || !map.isMoving()) go(); else map.once('moveend', go);
   }
 

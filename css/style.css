@@ -205,6 +205,7 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:12px;flex-
 .trip h3{font-size:18px;margin:0 0 10px}
 .trip .hint{margin:8px 0 0;font-size:14px;color:var(--mute)}
 .trip .btn{margin-top:10px}
+#panel .more{display:none}
 .modes{display:grid;gap:8px}
 .mode{all:unset;box-sizing:border-box;background:var(--card);display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:14px;cursor:pointer;transition:border-color .2s,background .2s}
 .mode:hover{background:var(--bg2)}
@@ -266,9 +267,29 @@ footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
   .acct{margin-left:auto}
   .mode{grid-template-columns:36px minmax(0,1fr)}
   .mode .chip{grid-column:2;justify-self:start}
-  #panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:66%;transform:translateY(calc(100% + 20px))}
-  #panel .art{height:140px}
-  #panel .art.photo{height:180px}
+  /* phone: a small sheet at the bottom; "More details" grows it */
+  #panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:auto;max-height:52%;border-radius:20px;transform:translateY(calc(100% + 20px));transition:transform .35s cubic-bezier(.2,.8,.2,1),max-height .35s}
+  #panel.full{max-height:86%}
+  #panel .art,#panel .art.photo{position:absolute;left:12px;top:12px;width:60px;height:60px;border-radius:14px;overflow:hidden;z-index:1}
+  #panel .art svg{width:92%;height:92%}
+  #panel .art .badge,#panel .art .credit{display:none}
+  #panel.full .art.photo{position:relative;left:auto;top:auto;width:auto;height:170px;margin:0;border-radius:0;flex:none}
+  #panel.full .art.photo .credit{display:block}
+  #panel.full .art:not(.photo){display:none}
+  #prev,#next{display:none}
+  #close{top:10px;right:10px;width:38px;height:38px;z-index:2}
+  #panel .body{padding:12px 12px 14px}
+  #panel h2{font-size:19px;margin:2px 46px 2px 70px;line-height:1.2}
+  #panel .body>.cat{margin:0 46px 12px 70px;min-height:20px}
+  #panel.full h2,#panel.full .body>.cat{margin-left:0}
+  #panel:not(.full) .body>p,#panel:not(.full) .body>ul,#panel:not(.full) .body>.dir,#panel:not(.full) .body>.meta,#panel:not(.full) .trip .modes~.hint,#panel:not(.full) .trip .fine{display:none}
+  #panel .more{display:block;width:100%;height:40px;margin:0 0 4px;border:1px solid var(--line);border-radius:999px;background:var(--card);font:600 14px Figtree,sans-serif;color:var(--ink);cursor:pointer}
+  #panel.full .more{margin-bottom:14px}
+  .trip{padding:10px;margin-bottom:10px;border-radius:16px}
+  .trip h3{font-size:15px;margin-bottom:8px}
+  .modes{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -10px;padding:0 10px;scroll-padding:0 10px}
+  .modes::-webkit-scrollbar{display:none}
+  .mode{flex:0 0 84%;scroll-snap-align:start}
   #card{width:220px}
   .ctrls{width:100%}
   .chips{flex-wrap:nowrap;overflow-x:auto;width:calc(100% + max(5vw,16px));padding-right:16px;scrollbar-width:none}
