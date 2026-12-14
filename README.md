@@ -4,7 +4,7 @@ An interactive map of Mendez, Cavite. Illustrated landmark sprites sit on a real
 
 What it does:
 - Shows the whole town as a tilted 3D cartoon map, built from OpenStreetMap data.
-- Marks 46 landmarks (schools, churches, barangay halls, health, civic and leisure spots) with their own little buildings. More are being added.
+- Marks 46 landmarks and more (still developing): schools, churches, barangay halls, health, civic and leisure spots, each with its own little building.
 - Finds a landmark by name, barangay or type through search.
 - Opens a detail panel with real photos for 9 landmarks so far.
 - After you sign up and pin your home, tells you whether a tricycle/bukyo or a jeep can take you to each landmark, and animates the trip on the map.
