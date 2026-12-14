@@ -265,31 +265,36 @@ footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
 @media(max-width:700px){
   nav{display:none}
   .acct{margin-left:auto}
-  .mode{grid-template-columns:36px minmax(0,1fr)}
-  .mode .chip{grid-column:2;justify-self:start}
   /* phone: a small sheet at the bottom; "More details" grows it */
-  #panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:auto;max-height:52%;border-radius:20px;transform:translateY(calc(100% + 20px));transition:transform .35s cubic-bezier(.2,.8,.2,1),max-height .35s}
+  #panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:auto;max-height:40%;border-radius:20px;transform:translateY(calc(100% + 20px));transition:transform .35s cubic-bezier(.2,.8,.2,1),max-height .35s}
   #panel.full{max-height:86%}
-  #panel .art,#panel .art.photo{position:absolute;left:12px;top:12px;width:60px;height:60px;border-radius:14px;overflow:hidden;z-index:1}
+  #panel .art,#panel .art.photo{position:absolute;left:10px;top:10px;width:44px;height:44px;border-radius:12px;overflow:hidden;z-index:1}
   #panel .art svg{width:92%;height:92%}
   #panel .art .badge,#panel .art .credit{display:none}
   #panel.full .art.photo{position:relative;left:auto;top:auto;width:auto;height:170px;margin:0;border-radius:0;flex:none}
   #panel.full .art.photo .credit{display:block}
   #panel.full .art:not(.photo){display:none}
   #prev,#next{display:none}
-  #close{top:10px;right:10px;width:38px;height:38px;z-index:2}
-  #panel .body{padding:12px 12px 14px}
-  #panel h2{font-size:19px;margin:2px 46px 2px 70px;line-height:1.2}
-  #panel .body>.cat{margin:0 46px 12px 70px;min-height:20px}
+  #close{top:8px;right:8px;width:34px;height:34px;z-index:2}
+  #panel .body{padding:10px 10px 10px}
+  #panel h2{font-size:16px;margin:2px 40px 0 54px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #panel .body>.cat{margin:0 40px 8px 54px;min-height:18px;font-size:12px}
   #panel.full h2,#panel.full .body>.cat{margin-left:0}
   #panel:not(.full) .body>p,#panel:not(.full) .body>ul,#panel:not(.full) .body>.dir,#panel:not(.full) .body>.meta,#panel:not(.full) .trip .modes~.hint,#panel:not(.full) .trip .fine{display:none}
-  #panel .more{display:block;width:100%;height:40px;margin:0 0 4px;border:1px solid var(--line);border-radius:999px;background:var(--card);font:600 14px Figtree,sans-serif;color:var(--ink);cursor:pointer}
+  #panel .more{display:block;width:100%;height:32px;margin:0;border:1px solid var(--line);border-radius:999px;background:var(--card);font:600 14px Figtree,sans-serif;color:var(--ink);cursor:pointer}
   #panel.full .more{margin-bottom:14px}
-  .trip{padding:10px;margin-bottom:10px;border-radius:16px}
+  .trip{padding:0;margin-bottom:8px;background:none}
+  #panel.full .trip{padding:10px;background:var(--bg2)}
+  #panel:not(.full) .trip:has(.modes) h3{display:none}
   .trip h3{font-size:15px;margin-bottom:8px}
+  .mode{grid-template-columns:30px minmax(0,1fr) auto;gap:8px;padding:7px 10px;border-radius:12px}
+  .mode svg{width:30px;height:20px}
+  .mode .chip{grid-column:auto;font-size:11px;padding:3px 7px;white-space:normal;max-width:96px;text-align:center;line-height:1.2}
+  .mt b{font-size:14px}
+  .mt small{font-size:12px}
   .modes{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -10px;padding:0 10px;scroll-padding:0 10px}
   .modes::-webkit-scrollbar{display:none}
-  .mode{flex:0 0 84%;scroll-snap-align:start}
+  .mode{flex:0 0 86%;scroll-snap-align:start}
   #card{width:220px}
   .ctrls{width:100%}
   .chips{flex-wrap:nowrap;overflow-x:auto;width:calc(100% + max(5vw,16px));padding-right:16px;scrollbar-width:none}
