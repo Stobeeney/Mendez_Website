@@ -2,7 +2,33 @@
   const L = window.LANDMARKS, CATS = window.CATS;
   const byId = Object.fromEntries(L.map(l => [l.id, l]));
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const POBLACION = { center: [120.9052, 14.1287], zoom: 16.4, pitch: 52, bearing: -18 };
+  // Barangay centres, from the OpenStreetMap place labels in the map tiles.
+  const BRGY_AT = {
+    'Anuling Cerca I': [120.89195, 14.12751],
+    'Anuling Cerca II': [120.88783, 14.1276],
+    'Anuling Lejos I': [120.89434, 14.12033],
+    'Anuling Lejos II': [120.89532, 14.11562],
+    'Asis I': [120.90007, 14.13696],
+    'Asis II': [120.90259, 14.13554],
+    'Asis III': [120.9016, 14.13744],
+    'Banayad': [120.9161, 14.13071],
+    'Bukal': [120.91438, 14.12356],
+    'Galicia I': [120.90557, 14.12809],
+    'Galicia II': [120.9061, 14.12637],
+    'Galicia III': [120.90929, 14.11978],
+    'Miguel Mojica': [120.9098, 14.13134],
+    'Palocpoc I': [120.87769, 14.1287],
+    'Palocpoc II': [120.87562, 14.13371],
+    'Panungyan I': [120.89584, 14.13388],
+    'Panungyan II': [120.89531, 14.13729],
+    'Poblacion I': [120.90603, 14.12924],
+    'Poblacion II': [120.90565, 14.1303],
+    'Poblacion III': [120.90564, 14.13187],
+    'Poblacion IV': [120.90399, 14.13132],
+    'Poblacion V': [120.90348, 14.13257],
+    'Poblacion VI': [120.90497, 14.13354],
+    'Poblacion VII': [120.9027, 14.13368]
+  };
   const BOUNDS = [[120.8704, 14.1101], [120.9240, 14.1483]];
 
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -86,7 +112,7 @@
     for (const l of front) {
       const el = mkEl(l.id);
       el.classList.remove('hide-lab');
-      if (el.classList.contains('dim')) continue;
+      if (el.classList.contains('dim') || el.classList.contains('out')) continue;
       const r = el.querySelector('.lab').getBoundingClientRect();
       const hit = kept.some(k => r.left < k.right + 4 && r.right > k.left - 4 && r.top < k.bottom + 2 && r.bottom > k.top - 2);
       if (hit) el.classList.add('hide-lab'); else kept.push(r);
@@ -221,21 +247,49 @@
   }
 
   /* ---------- view buttons ---------- */
-  document.getElementById('town').onclick = () => { close(); showTown(1400); };
-  document.getElementById('poblacion').onclick = () => { close(); map.flyTo({ ...POBLACION, duration: RM ? 0 : 1400 }); };
+  const brgySel = document.getElementById('brgyGo');
+  brgySel.innerHTML = '<option value="" hidden>Barangay</option><option value="town">Whole town</option>' + Object.keys(BRGY_AT).map(b => `<option>${esc(b)}</option>`).join('');
+  brgySel.onchange = () => {
+    const b = brgySel.value; if (!b) return;
+    close();
+    if (b === 'town') { showTown(1400); return; }
+    // the Poblacion and nearby barangays are small, so fly in closer
+    const small = /^(Poblacion|Asis|Galicia I+$|Miguel)/.test(b);
+    map.flyTo({ center: BRGY_AT[b], zoom: small ? 17 : 16, pitch: 52, bearing: -18, duration: RM ? 0 : 1400 });
+  };
+  map.on('movestart', e => { if (e.originalEvent) brgySel.value = ''; });
+
 
   /* ---------- filters + search ---------- */
   const chips = document.getElementById('chips');
   const used = [...new Set(L.map(l => l.cat))];
   chips.innerHTML = `<button id="f-all" data-f="all" aria-pressed="true">All</button>` +
-    used.map(c => `<button id="f-${c}" data-f="${c}" aria-pressed="false"><i style="background:${CATS[c].color}"></i>${esc(CATS[c].label)}</button>`).join('');
+    used.map(c => `<button id="f-${c}" data-f="${c}" aria-pressed="false">${esc(CATS[c].label)}</button>`).join('');
+  let applySeq = 0;
   const apply = () => {
+    const my = ++applySeq, coming = [], going = [];
     for (const l of L) {
-      const on = visible(l);
-      mkEl(l.id).classList.toggle('dim', !on);
+      const el = mkEl(l.id), on = visible(l), hidden = el.classList.contains('dim') || el.classList.contains('out');
+      if (on && hidden) coming.push(el);
+      else if (!on && !hidden) going.push(el);
     }
+    for (const el of going) { el.classList.remove('in'); el.classList.add('out'); }
+    // new markers pop up top to bottom, like a wave across the town
+    coming.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+    const step = Math.min(0.03, 0.4 / Math.max(1, coming.length));
+    coming.forEach((el, i) => {
+      el.classList.remove('dim', 'out', 'in');
+      el.style.setProperty('--d', (going.length ? 0.12 : 0) + i * step + 's');
+      void el.offsetWidth;
+      el.classList.add('in');
+    });
     if (openId && !visible(byId[openId])) close();
     placeLabels();
+    setTimeout(() => {
+      if (my !== applySeq) return;
+      for (const el of going) { el.classList.remove('out'); el.classList.add('dim'); }
+    }, 230);
+    setTimeout(() => { if (my === applySeq) document.querySelectorAll('.mk.in').forEach(el => el.classList.remove('in')); }, 1200);
   };
   chips.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -246,27 +300,4 @@
   const q = document.getElementById('q');
   q.addEventListener('input', () => { query = q.value.trim().toLowerCase(); apply(); });
   q.addEventListener('keydown', e => { if (e.key === 'Enter') { const m = L.find(visible); if (m) { wrap.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); open(m.id); } } });
-
-  /* ---------- landmark finder (searchable list) ---------- */
-  const grid = document.getElementById('grid'), lq = document.getElementById('lq'), empty = document.getElementById('empty');
-  const thumbs = {};
-  const norm = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const hay = l => norm([l.name, l.brgy, CATS[l.cat].label].join(' '));
-  const rows = list => list.map(l => `<button class="lr" data-go="${l.id}"><span class="th">${thumbs[l.id] ||= renderSprite(l).svg}</span><span class="tx"><b>${esc(l.name)}</b>${catHTML(l)}</span></button>`).join('');
-  const renderList = () => {
-    const words = norm(lq.value.trim()).split(/\s+/).filter(Boolean);
-    const hits = words.length ? L.filter(l => words.every(w => hay(l).includes(w))) : L;
-    const shown = words.length ? hits.slice(0, 12) : [];
-    grid.innerHTML = rows(shown);
-    empty.hidden = !words.length || hits.length > 0;
-    if (!hits.length) empty.textContent = `No landmarks match “${lq.value.trim()}”. Try a barangay name, or a word like school or church.`;
-    document.getElementById('lcount').textContent = words.length ? (hits.length > 12 ? `Top 12 of ${hits.length}` : `${hits.length} ${hits.length === 1 ? 'result' : 'results'}`) : '';
-  };
-  lq.addEventListener('input', renderList);
-  renderList();
-  grid.onclick = e => {
-    const b = e.target.closest('[data-go]'); if (!b) return;
-    wrap.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
-    setTimeout(() => open(b.dataset.go), RM ? 0 : 450);
-  };
 })();

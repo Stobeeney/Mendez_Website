@@ -4,8 +4,7 @@
   // Road classes in roads.json: 0 primary, 1 secondary, 2 tertiary, 3 unclassified,
   // 4 residential, 5 service, 6 track, 7 foot (footway/path/steps)
   const MODES = {
-    bukyo:    { label: 'Bukyo (toktok)', roads: [0, 1, 2, 3, 4, 5, 6], speed: 250, color: '#F59A6A' }, // m per minute ≈ 15 km/h
-    tricycle: { label: 'Tricycle',       roads: [0, 1, 2, 3, 4],       speed: 330, color: '#5BA8DA' }, // ≈ 20 km/h
+    tricycle: { label: 'Tricycle/Bukyo', roads: [0, 1, 2, 3, 4, 5, 6], speed: 330, color: '#5BA8DA' }, // ≈ 20 km/h
     jeep:     { label: 'Jeep',           roads: [0, 1, 2],             speed: 400, color: '#E8B93A' }  // ≈ 24 km/h
   };
   const WALK = 75; // m per minute ≈ 4.5 km/h

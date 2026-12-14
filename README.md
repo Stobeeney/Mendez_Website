@@ -7,7 +7,7 @@ What it does:
 - Marks 46 landmarks (schools, churches, barangay halls, health, civic and leisure spots) with their own little buildings. More are being added.
 - Finds a landmark by name, barangay or type through search.
 - Opens a detail panel with real photos for 9 landmarks so far.
-- After you sign up and pin your home, tells you whether a bukyo, tricycle or jeep can take you to each landmark, and animates the trip on the map.
+- After you sign up and pin your home, tells you whether a tricycle/bukyo or a jeep can take you to each landmark, and animates the trip on the map.
 - Works on phones.
 
 ## Run on localhost
@@ -63,10 +63,9 @@ The site is fully static, with no build step. Any of these work:
 ## Sign up and routes
 
 - Sign-ups are saved only in the visitor's browser (localStorage key `mendez.user.v1`). There is no server and no list of users.
-- Routes compare **bukyo (toktok)**, **tricycle** and **jeep**. Which roads each one uses is an estimate from OpenStreetMap road types; there is no official route data:
+- Routes compare **tricycle/bukyo** (one option) and **jeep**. Which roads each one uses is an estimate from OpenStreetMap road types; there is no official route data:
   - Jeep: primary, secondary and tertiary roads.
-  - Tricycle: those plus unclassified and residential streets.
-  - Bukyo: those plus service roads and tracks.
+  - Tricycle/bukyo: those plus unclassified and residential streets, service roads and tracks.
 - To change this, edit `MODES` at the top of `js/routing.js`. Speeds there drive the "about X min" estimates. Fares are not shown.
 
 ## Photo credits

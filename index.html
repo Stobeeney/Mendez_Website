@@ -10,14 +10,14 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
 <link href="css/style.css" rel="stylesheet">
+<link rel="icon" href="images/favicon.svg" type="image/svg+xml">
 </head>
 <body>
 <header class="band"><div class="in">
-  <a class="mark" href="#top">
-    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 3 27 9.5 15 16 3 9.5Z" fill="#BFE3A0" stroke="#8EBF70" stroke-linejoin="round"/><path d="M3 9.5V20l12 6.5V16Z" fill="#A6D386" stroke="#8EBF70" stroke-linejoin="round"/><path d="M27 9.5V20l-12 6.5V16Z" fill="#8EBF70" stroke="#7AA95E" stroke-linejoin="round"/><path d="M11 9 15 6l4 3v3l-4 2-4-2Z" fill="#FFB27A" stroke="#E08F57" stroke-linejoin="round"/></svg>
-    Mendez <small>Cavite</small>
+  <a class="mark" href="#top" aria-label="I love Mendez, Cavite home">
+    <svg class="logo" viewBox="0 0 292 58" aria-hidden="true"><g font-family="Outfit, 'Arial Black', sans-serif" font-weight="700" font-size="50"><text x="10.5" y="52.5" fill="#1D2B80" text-anchor="middle">I</text><text x="8.0" y="50" fill="#2B3FAE" text-anchor="middle">I</text><g transform="translate(2.5 9.5)"><path d="M24 16c0-6 4.5-10 9.5-10 3.4 0 6 1.9 7.5 4.6C42.5 7.9 45.1 6 48.5 6 53.5 6 58 10 58 16c0 12-17 22-17 22S24 28 24 16Z" fill="#B3171F"/></g><g transform="translate(0 7)"><path d="M24 16c0-6 4.5-10 9.5-10 3.4 0 6 1.9 7.5 4.6C42.5 7.9 45.1 6 48.5 6 53.5 6 58 10 58 16c0 12-17 22-17 22S24 28 24 16Z" fill="#E3262E"/></g><text x="86.5" y="52.5" fill="#C9A445" text-anchor="middle">M</text><text x="84.0" y="50" fill="#EDCB6B" text-anchor="middle">M</text><text x="126.0" y="52.5" fill="#167565" text-anchor="middle">E</text><text x="123.5" y="50" fill="#1F9C87" text-anchor="middle">E</text><text x="163.5" y="52.5" fill="#CFC9B8" text-anchor="middle">N</text><text x="161.0" y="50" fill="#F4F1E8" text-anchor="middle" stroke="#BDB6A3" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke">N</text><text x="203.0" y="52.5" fill="#B23F6E" text-anchor="middle">D</text><text x="200.5" y="50" fill="#DD5C90" text-anchor="middle">D</text><text x="240.0" y="52.5" fill="#C45A16" text-anchor="middle">E</text><text x="237.5" y="50" fill="#F07B2C" text-anchor="middle">E</text><text x="275.0" y="52.5" fill="#1D4FA6" text-anchor="middle">Z</text><text x="272.5" y="50" fill="#2C6FD9" text-anchor="middle">Z</text></g></svg>
   </a>
-  <nav><a href="#explore">Map</a><a href="#landmarks">Landmarks</a></nav>
+  <nav><a href="#explore">Map</a></nav>
   <div class="acct" id="acct"></div>
 </div></header>
 
@@ -48,28 +48,15 @@
     <div class="row"><button class="btn ghost" id="pinCancel">Cancel</button><button class="btn" id="pinSave">Save my pin</button></div>
   </div>
   <div class="tools">
-    <button id="town" title="Show all of Mendez">Whole town</button>
-    <button id="poblacion" title="Go to the town proper">Poblacion</button>
+    <label class="sel"><span class="sr">Go to a barangay</span><select id="brgyGo"></select></label>
   </div>
 </section>
 
-<section class="list band" id="landmarks"><div class="in">
-  <div class="lhead">
-    <div><h2>Find a landmark</h2><p class="sub">Search 46 places by name, barangay, or a word like school, church or hall.</p></div>
-    <label class="search big"><span class="sr">Search all landmarks</span>
-      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <input id="lq" type="search" placeholder="Try “Asis” or “school”" autocomplete="off">
-      <span class="count" id="lcount" aria-live="polite"></span>
-    </label>
-  </div>
-  <div class="grid" id="grid"></div>
-  <p class="empty" id="empty" hidden></p>
-</div></section>
 
 <dialog id="signup" aria-labelledby="fTitle">
   <form id="signupForm" novalidate>
     <h2 id="fTitle">Sign up</h2>
-    <p class="sub">Tell us where you live, and we'll show you how to reach any landmark by bukyo, tricycle or jeep.</p>
+    <p class="sub">Tell us where you live, and we'll show you how to reach any landmark by tricycle/bukyo or jeep.</p>
     <label for="fName">Full name</label>
     <input id="fName" name="name" autocomplete="name" placeholder="Juan Dela Cruz" required>
     <label for="fBrgy">Barangay</label>
@@ -84,7 +71,7 @@
 <div class="toast" id="toast" role="status"></div>
 
 <footer class="band"><div class="in">
-  <span>Mendez, Cavite · interactive town map</span>
+  <span>Mendez, Cavite</span>
   <span>Map data © OpenStreetMap contributors · tiles by OpenFreeMap</span>
 </div></footer>
 
