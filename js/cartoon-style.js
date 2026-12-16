@@ -1,8 +1,8 @@
 // A cartoon, diorama-style MapLibre style for Mendez, built on OpenFreeMap vector tiles.
-// The town sits on a raised grass slab; roads are chunky with curbs; buildings are pastel blocks.
+// The whole area is drawn; land outside Mendez is lightly faded; roads are chunky with curbs; buildings are pastel blocks.
 (function () {
   const C = {
-    outside: '#FFFFFF',
+    outside: '#E6F4D8', veil: '#FFFFFF',
     grass: '#E6F4D8', grassDeep: '#CBE8B2', residential: '#FFF8EC',
     water: '#BFE3F5', waterLine: '#9FD3F0',
     soil: '#D9B98F', soilDark: '#C29E72', rim: '#9CCF7A', shadow: 'rgba(70,90,60,.12)',
@@ -40,7 +40,6 @@
 
   window.buildCartoonStyle = function (boundary) {
     const ring = boundary.geometry.coordinates[0];
-    const inside = ['within', boundary];
     const round = { 'line-cap': 'round', 'line-join': 'round' };
     const road = (id, filter, width, color, extra = {}) => ({ id, type: 'line', ...src, 'source-layer': 'transportation', filter: ['all', LINE, filter], layout: round, paint: { 'line-color': color, 'line-width': width, ...extra } });
 
@@ -50,11 +49,7 @@
       sources: {
         openmaptiles: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' },
         town: { type: 'geojson', data: boundary },
-        mask: { type: 'geojson', data: { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[119, 13], [123, 13], [123, 15.5], [119, 15.5], [119, 13]], ring.slice().reverse()] } } },
-        shadow: { type: 'geojson', data: sides(ring, .0042, .0012) },
-        soil: { type: 'geojson', data: sides(ring, .0026) },
-        soilBand: { type: 'geojson', data: sides(ring, .0016) },
-        rim: { type: 'geojson', data: sides(ring, .0006) }
+        mask: { type: 'geojson', data: { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[119, 13], [123, 13], [123, 15.5], [119, 15.5], [119, 13]], ring.slice().reverse()] } } }
       },
       layers: [
         { id: 'bg', type: 'background', paint: { 'background-color': C.outside } },
@@ -92,21 +87,16 @@
             'fill-extrusion-opacity': .95, 'fill-extrusion-vertical-gradient': true
           } },
 
-        // Everything outside Mendez disappears
-        { id: 'mask', type: 'fill', source: 'mask', paint: { 'fill-color': C.outside } },
+        // Neighbouring towns stay visible, just a little faded
+        { id: 'mask', type: 'fill', source: 'mask', paint: { 'fill-color': C.veil, 'fill-opacity': .38 } },
+        { id: 'town-edge-glow', type: 'line', source: 'town', layout: round, paint: { 'line-color': '#FFFFFF', 'line-width': 7, 'line-opacity': .8 } },
+        { id: 'town-edge', type: 'line', source: 'town', layout: round, paint: { 'line-color': '#7DB85C', 'line-width': 2.5, 'line-dasharray': [2, 1.6] } },
 
-        // The slab's visible side, like a diorama base
-        { id: 'slab-shadow', type: 'fill', source: 'shadow', paint: { 'fill-color': C.shadow, 'fill-antialias': false } },
-        { id: 'slab-soil', type: 'fill', source: 'soil', paint: { 'fill-color': C.soilDark } },
-        { id: 'slab-band', type: 'fill', source: 'soilBand', paint: { 'fill-color': C.soil } },
-        { id: 'slab-rim', type: 'fill', source: 'rim', paint: { 'fill-color': C.rim } },
-        { id: 'town-edge', type: 'line', source: 'town', layout: round, paint: { 'line-color': '#8EC46C', 'line-width': 2.5 } },
-
-        // Labels, only inside the town
-        { id: 'road-names', type: 'symbol', ...src, 'source-layer': 'transportation_name', minzoom: 15.2, filter: ['all', inside, ['match', ['get', 'class'], ['primary', 'secondary', 'tertiary', 'minor'], true, false]],
+        // Labels
+        { id: 'road-names', type: 'symbol', ...src, 'source-layer': 'transportation_name', minzoom: 15.2, filter: ['all', ['match', ['get', 'class'], ['primary', 'secondary', 'tertiary', 'minor'], true, false]],
           layout: { 'symbol-placement': 'line', 'text-field': ['coalesce', ['get', 'name:latin'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-letter-spacing': .02 },
           paint: { 'text-color': C.roadLabel, 'text-halo-color': C.labelHalo, 'text-halo-width': 1.6 } },
-        { id: 'places', type: 'symbol', ...src, 'source-layer': 'place', filter: ['all', inside, ['match', ['get', 'class'], ['village', 'hamlet', 'suburb', 'neighbourhood', 'quarter', 'isolated_dwelling'], true, false]],
+        { id: 'places', type: 'symbol', ...src, 'source-layer': 'place', filter: ['all', ['match', ['get', 'class'], ['town', 'city', 'village', 'hamlet', 'suburb', 'neighbourhood', 'quarter', 'isolated_dwelling'], true, false]],
           layout: { 'text-field': ['coalesce', ['get', 'name:latin'], ['get', 'name']], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 13, 11, 16, 14], 'text-max-width': 8 },
           paint: { 'text-color': C.label, 'text-halo-color': C.labelHalo, 'text-halo-width': 2.2, 'text-halo-blur': .5 } }
       ]

@@ -40,10 +40,13 @@
     style: buildCartoonStyle(window.MENDEZ_BOUNDARY),
     bounds: BOUNDS, fitBoundsOptions: { padding: { top: 24, bottom: 60, left: 24, right: 24 } },
     pitch: 30, bearing: -10,
-    maxBounds: [[120.80, 14.05], [120.99, 14.21]],
+    maxBounds: [[120.76, 14.02], [121.03, 14.24]],
     maxZoom: 19.5,
     attributionControl: { compact: true }
   });
+  // The map fills the screen below the header and filters
+  const fitWrap = () => document.documentElement.style.setProperty('--top', Math.round(document.getElementById('explore').getBoundingClientRect().top + scrollY) + 'px');
+  fitWrap(); addEventListener('resize', fitWrap); document.fonts && document.fonts.ready.then(fitWrap);
   window.mendezMap = map; // handy for debugging in the console
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-left');
   map.scrollZoom.setWheelZoomRate(1 / 300);
@@ -60,7 +63,7 @@
   const reveal = () => {
     if (ready) return;
     ready = true;
-    map.setMinZoom(map.getZoom() - .3); // never zoom out past the whole town
+    map.setMinZoom(map.getZoom() - 1); // a little room to see the neighbouring towns
     load.classList.add('done');
     placeLabels();
   };
