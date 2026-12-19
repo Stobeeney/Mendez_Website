@@ -107,6 +107,25 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:12px;flex-
 .pinbar .row{display:flex;gap:8px;flex:none}
 .pinning .mk{pointer-events:none;opacity:.55}
 .pinning .tools{display:none}
+/* weather */
+.wx{position:relative}
+.wx-btn{display:flex;align-items:center;gap:6px;height:40px;padding:0 14px 0 10px!important;font-weight:500!important}
+.wx-btn b{font:600 15px Outfit,sans-serif}
+.wx-btn span{color:var(--mute);font-size:13px}
+.wx-pop{position:absolute;left:0;top:48px;width:310px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 14px 34px rgba(30,40,50,.14);padding:14px 16px 12px}
+.wx-now{display:flex;align-items:center;gap:12px}
+.wx-now b{display:block;font:600 26px/1.1 Outfit,sans-serif}
+.wx-now span{color:var(--mute);font-size:14px}
+.wx-meta{margin:8px 0 6px;font-size:13px;color:var(--mute)}
+.wx-pop ul{list-style:none;margin:0;padding:0}
+.wx-pop li{display:grid;grid-template-columns:72px 22px 1fr auto auto;align-items:center;gap:6px;padding:7px 0;border-top:1px solid var(--line);font-size:13px}
+.wx-pop .d{font-weight:600}
+.wx-pop .l{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wx-pop .p{color:#3D86B8;font-size:12px}
+.wx-pop .t{text-align:right;min-width:52px}
+.wx-src{margin:6px 0 0;font-size:11px;color:var(--mute)}
+.wx-src a{color:inherit}
+@media (max-width:700px){.wx-btn span{display:none}.wx{position:static}.wx-pop{left:0;width:min(320px,calc(100vw - 24px))}}
 .pinning #map{cursor:crosshair}
 .home{display:flex;flex-direction:column;align-items:center;cursor:default}
 .home.drag{cursor:grab}

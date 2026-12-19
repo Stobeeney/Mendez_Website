@@ -171,7 +171,7 @@
         return `<button class="mode" role="radio" aria-checked="${k === best}" data-m="${k}">${ICON[k]}<span class="mt"><b>${m.label}${k === best ? ' <em>Best</em>' : ''}</b><small>Ride ${km(m.rideM)} · about ${mins(m.minutes)}</small></span><span class="chip ${v[1]}">${v[0]}</span></button>`;
       }).join('')}</div>
       <p class="hint">Walking the whole way: ${isFinite(trip.walk.meters) ? `${km(trip.walk.meters)}, about ${mins(trip.walk.minutes)}` : 'no footpath found'}.</p>
-      <p class="fine">Estimated from road types in OpenStreetMap: jeeps on main roads, tricycles and bukyo on almost any street, even small roads. Routes and fares are not official.</p>`;
+      <p class="fine">Estimated from road types in OpenStreetMap: jeeps on main roads, tricycles and bukyo on almost any street, even small roads. Both follow one-way streets. Routes and fares are not official.</p>`;
     box.querySelectorAll('.mode[data-m]').forEach(b => b.onclick = () => pick(b.dataset.m, true));
     // phones: the vehicles sit side by side; swiping to one picks it
     const row = box.querySelector('.modes');

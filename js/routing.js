@@ -20,10 +20,13 @@
   function build(raw) {
     const N = raw.nodes.length, adj = Array.from({ length: N }, () => []);
     const on = {}; for (const m in MODES) on[m] = new Uint8Array(N);
+    // One-way streets: only the listed direction a→b is allowed for vehicles.
+    const ow = new Set((raw.oneway || []).map(([a, b]) => a + ',' + b));
+    const wrong = (a, b) => ow.has(b + ',' + a) && !ow.has(a + ',' + b) ? 1 : 0;
     for (const [c, ids, name] of raw.ways) {
       for (let i = 1; i < ids.length; i++) {
         const a = ids[i - 1], b = ids[i], w = dist(raw.nodes[a], raw.nodes[b]);
-        adj[a].push(b, w, c); adj[b].push(a, w, c);
+        adj[a].push(b, w, c, wrong(a, b)); adj[b].push(a, w, c, wrong(b, a));
       }
       for (const m in MODES) if (MODES[m].roads.includes(c)) for (const n of ids) on[m][n] = 1;
     }
@@ -53,8 +56,8 @@
       if (stop && stop(u)) return { d, prev, hit: u };
       if (du > limit) break;
       const a = net.adj[u];
-      for (let k = 0; k < a.length; k += 3) {
-        if (allowed && !allowed.has(a[k + 2])) continue;
+      for (let k = 0; k < a.length; k += 4) {
+        if (allowed && (!allowed.has(a[k + 2]) || a[k + 3])) continue; // vehicles keep to one-way rules
         const v = a[k], nd = du + a[k + 1];
         if (nd < d[v]) { d[v] = nd; prev[v] = u; push([nd, v]); }
       }
