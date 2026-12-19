@@ -150,9 +150,9 @@
     transfer: m => [`${m.rides} rides`, 'ok']
   };
   const RANK = { door: 0, transfer: 1, partial: 2, far: 3, walk: 4 };
-  const NAME = { tricycle: 'tricycle', jeep: 'jeep' };
+  const NAME = { tricycle: 'tricycle/bukyo', jeep: 'jeep' };
   const sub = m => m.combo
-    ? m.legs.filter(l => l.kind === 'ride').map(l => `${NAME[l.mode]} ${km(l.meters)}`).join(', then ').replace(/^./, c => c.toUpperCase()) + ` · about ${mins(m.minutes)}`
+    ? m.legs.filter(l => l.kind === 'ride').map((l, i, r) => l.mode === 'jeep' && r[i + 1] ? `jeep ${km(l.meters)} to the palengke` : `${NAME[l.mode]} ${km(l.meters)}`).join(', then ').replace(/^./, c => c.toUpperCase()) + ` · about ${mins(m.minutes)}`
     : `Ride ${km(m.rideM)} · about ${mins(m.minutes)}`;
   let trip = null;
 
@@ -168,9 +168,13 @@
     catch (e) { box.innerHTML = `<h3>How to get here from your home</h3><p class="hint">The road data could not load. Check your connection and reopen this landmark.</p>`; return; }
     if (isOpen() !== l.id) return; // visitor moved on while loading
     trip = window.planTrip([user.lng, user.lat], [l.lng, l.lat]);
-    const ms = Object.entries(trip.modes);
+    // a jeep with a long walk is hidden when the jeep + tricycle option covers that walk
+    const ms = Object.entries(trip.modes).filter(([k, m]) => !(k === 'jeep' && trip.modes.combo && m.verdict === 'far'));
     const ranked = ms.filter(([, m]) => m.ok && m.verdict !== 'walk').sort((a, b) => RANK[a[1].verdict] - RANK[b[1].verdict] || a[1].minutes - b[1].minutes);
-    const best = ranked[0]?.[0];
+    let best = ranked[0]?.[0];
+    // a long tricycle trip is a costly special hire, so jeep + tricycle wins if it is not much slower
+    const T = trip.modes.tricycle, C = trip.modes.combo;
+    if (best === 'tricycle' && C && T.rideM > 3000 && C.minutes <= T.minutes + 6) best = 'combo';
     box.innerHTML = `<h3>How to get here from your home</h3>
       <div class="modes" role="radiogroup" aria-label="Choose how to travel">${ms.map(([k, m]) => {
         if (!m.ok) return `<div class="mode off">${ICON[k]}<span class="mt"><b>${m.label}</b><small>No road for this vehicle reaches here</small></span><span class="chip bad">Not available</span></div>`;
@@ -178,7 +182,7 @@
         return `<button class="mode" role="radio" aria-checked="${k === best}" data-m="${k}">${ICON[k]}<span class="mt"><b>${m.label}${k === best ? ' <em>Best</em>' : ''}</b><small>${sub(m)}</small></span><span class="chip ${v[1]}">${v[0]}</span></button>`;
       }).join('')}</div>
       <p class="hint">Walking the whole way: ${isFinite(trip.walk.meters) ? `${km(trip.walk.meters)}, about ${mins(trip.walk.minutes)}` : 'no footpath found'}.</p>
-      <p class="fine">Estimated from road types in OpenStreetMap: jeeps on main roads, tricycles and bukyo on almost any street, even small roads. When the jeep road is far, the 2-ride option switches to a tricycle for that part. All follow one-way streets. Routes and fares are not official.</p>`;
+      <p class="fine">Estimated from OpenStreetMap: passenger jeeps only on their routes along the highway (Mendez–Tagaytay, J. P. Rizal, Indang–Mendez) and around the Poblacion, tricycles and bukyo on almost any street. For places off the highway, the 2-ride option has you get off the jeep at the palengke and take a tricycle/bukyo from there. All follow one-way streets. Routes and fares are not official.</p>`;
     box.querySelectorAll('.mode[data-m]').forEach(b => b.onclick = () => pick(b.dataset.m, true));
     // phones: the vehicles sit side by side; swiping to one picks it
     const row = box.querySelector('.modes');
@@ -199,6 +203,7 @@
     document.querySelectorAll('#trip .mode[data-m]').forEach(b => {
       b.setAttribute('aria-checked', b.dataset.m === m);
       if (b.dataset.m === m && fit) b.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'nearest', inline: 'start' });
+      else if (b.dataset.m === m) b.parentElement.scrollLeft = b.offsetLeft - b.parentElement.offsetLeft; // show the picked card on phones
     });
     const t = trip.modes[m]; if (!t?.ok) return;
     const f = l => ({ type: 'Feature', properties: { kind: l.kind, color: l.color || '#555' }, geometry: { type: 'LineString', coordinates: l.line } });

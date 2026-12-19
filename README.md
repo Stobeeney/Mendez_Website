@@ -31,7 +31,7 @@ Then open http://localhost:5500. You need a web server, because opening `index.h
 | `js/sprites.js` | Cartoon isometric building drawings (church, hall, market, school, hospital, barn, farm, court, barangay hall) |
 | `js/app.js` | Map setup, markers, hover cards, detail panel, filters, search |
 | `js/account.js` | Sign up (name, barangay, street), home pin, and the "How to get here" comparison |
-| `js/routing.js` | In-browser route finder over `data/roads.json`, with the roads each vehicle can use; tricycles and jeeps follow one-way streets, and a jeep + tricycle (2–3 rides) option appears when the jeep road is far |
+| `js/routing.js` | In-browser route finder over `data/roads.json`, with the roads each vehicle can use; tricycles and jeeps follow one-way streets, passenger jeeps keep to their highway and Poblacion routes, and for places off them (Anuling, Panungyan and others) a jeep-to-the-palengke + tricycle/bukyo option appears |
 | `js/weather.js` | Current weather and 4-day forecast for Mendez, from Open-Meteo |
 | `data/roads.json` | Mendez road network from OpenStreetMap (fetched 2026-12-13; one-way tags added 2026-12-20) |
 | `data/mendez-boundary.geojson` | Municipal boundary of Mendez, from OpenStreetMap |

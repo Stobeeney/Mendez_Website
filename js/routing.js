@@ -4,9 +4,12 @@
   // Road classes in roads.json: 0 primary, 1 secondary, 2 tertiary, 3 unclassified,
   // 4 residential, 5 service, 6 track, 7 foot (footway/path/steps)
   const MODES = {
-    tricycle: { label: 'Tricycle/Bukyo', roads: [0, 1, 2, 3, 4, 5, 6], speed: 330, color: '#5BA8DA' }, // ≈ 20 km/h
-    jeep:     { label: 'Jeep',           roads: [0, 1, 2],             speed: 400, color: '#E8B93A' }  // ≈ 24 km/h
+    tricycle: { label: 'Tricycle/Bukyo', bit: 1, speed: 330, color: '#5BA8DA', uses: c => c <= 6 }, // ≈ 20 km/h
+    // ≈ 24 km/h; jeeps keep to the highways (Mendez–Tagaytay, J. P. Rizal, Indang–Mendez)
+    // and the Poblacion streets around the palengke, so not Anuling, Panungyan and other barangay roads
+    jeep:     { label: 'Jeep',           bit: 2, speed: 400, color: '#E8B93A', uses: (c, nearMarket) => c === 0 || (c <= 2 && nearMarket) }
   };
+  const POBLACION_M = 550; // jeep streets around the palengke
   const WALK = 75; // m per minute ≈ 4.5 km/h
   const TRANSFER_WALK = 250; // walk farther than this to or from the jeep road and a tricycle is suggested
 
@@ -24,12 +27,30 @@
     // One-way streets: only the listed direction a→b is allowed for vehicles.
     const ow = new Set((raw.oneway || []).map(([a, b]) => a + ',' + b));
     const wrong = (a, b) => ow.has(b + ',' + a) && !ow.has(a + ',' + b) ? 1 : 0;
+    const mk = (window.LANDMARKS || []).find(l => l.id === 'market');
     for (const [c, ids, name] of raw.ways) {
+      const near = !!mk && ids.every(n => dist(raw.nodes[n], [mk.lng, mk.lat]) <= POBLACION_M);
+      let bits = 0; for (const m in MODES) if (MODES[m].uses(c, near)) bits |= MODES[m].bit;
       for (let i = 1; i < ids.length; i++) {
         const a = ids[i - 1], b = ids[i], w = dist(raw.nodes[a], raw.nodes[b]);
-        adj[a].push(b, w, c, wrong(a, b), wrong(b, a)); adj[b].push(a, w, c, wrong(b, a), wrong(a, b));
+        adj[a].push(b, w, bits, wrong(a, b), wrong(b, a)); adj[b].push(a, w, bits, wrong(b, a), wrong(a, b));
       }
-      for (const m in MODES) if (MODES[m].roads.includes(c)) for (const n of ids) on[m][n] = 1;
+      for (const m in MODES) if (bits & MODES[m].bit) for (const n of ids) on[m][n] = 1;
+    }
+    // keep only the largest connected network for each vehicle, so a stray road piece is never a stop
+    for (const m in MODES) {
+      const bit = MODES[m].bit, comp = new Int32Array(N).fill(-1), size = [];
+      for (let s = 0; s < N; s++) {
+        if (!on[m][s] || comp[s] >= 0) continue;
+        const id = size.length, st = [s]; comp[s] = id; let n = 0;
+        while (st.length) { const u = st.pop(); n++; const a = adj[u]; for (let k = 0; k < a.length; k += 5) if (a[k + 2] & bit && comp[a[k]] < 0) { comp[a[k]] = id; st.push(a[k]); } }
+        size.push(n);
+      }
+      const main = size.indexOf(Math.max(...size));
+      for (let u = 0; u < N; u++) {
+        if (comp[u] === main) continue;
+        on[m][u] = 0; const a = adj[u]; for (let k = 0; k < a.length; k += 5) a[k + 2] &= ~bit;
+      }
     }
     return { nodes: raw.nodes, adj, on };
   }
@@ -45,7 +66,7 @@
     return [best, bd];
   };
 
-  // Dijkstra with a binary heap. allowed: Set of road classes; stop(node) ends the search early.
+  // Dijkstra with a binary heap. allowed: a vehicle's bit (0 = walking, any road); stop(node) ends the search early.
   // back: search backwards (from the destination), so one-way rules are checked the other way round.
   function dijkstra(src, allowed, stop, limit = Infinity, back = false) {
     const N = net.nodes.length, d = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1);
@@ -59,7 +80,7 @@
       if (du > limit) break;
       const a = net.adj[u];
       for (let k = 0; k < a.length; k += 5) {
-        if (allowed && (!allowed.has(a[k + 2]) || a[k + (back ? 4 : 3)])) continue; // vehicles keep to one-way rules
+        if (allowed && (!(a[k + 2] & allowed) || a[k + (back ? 4 : 3)])) continue; // vehicles keep to one-way rules
         const v = a[k], nd = du + a[k + 1];
         if (nd < d[v]) { d[v] = nd; prev[v] = u; push([nd, v]); }
       }
@@ -73,11 +94,19 @@
   // Search over (phase, node): 0 walk → 1 tricycle → 2 jeep → 3 tricycle → 4 walk.
   // Cost is minutes; each boarding adds BOARD minutes, so a short hop is walked instead.
   const BOARD = 3;
+  // Tricycle/bukyo terminal where jeep riders change: the public market (palengke).
+  const TERMINAL_M = 180;
+  let term = null;
+  const terminals = () => term || (term = (() => {
+    const t = new Uint8Array(net.nodes.length), m = (window.LANDMARKS || []).find(l => l.id === 'market');
+    if (m) net.nodes.forEach((n, i) => { if (dist(n, [m.lng, m.lat]) <= TERMINAL_M) t[i] = 1; });
+    return t;
+  })());
   function transfers(h, t, h0, t0) {
     const N = net.nodes.length, P = 5, d = new Float64Array(N * P).fill(Infinity), prev = new Int32Array(N * P).fill(-1);
-    const tric = new Set(MODES.tricycle.roads), jeep = new Set(MODES.jeep.roads), onT = net.on.tricycle, onJ = net.on.jeep;
+    const tric = MODES.tricycle.bit, jeep = MODES.jeep.bit, onT = net.on.tricycle, onJ = net.on.jeep, isT = terminals();
     const speed = [WALK, MODES.tricycle.speed, MODES.jeep.speed, MODES.tricycle.speed, WALK];
-    const roads = [null, tric, jeep, tric, null];
+    const roads = [0, tric, jeep, tric, 0];
     const heap = [];
     const push = (c, s) => { heap.push([c, s]); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
     const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
@@ -92,12 +121,13 @@
       // change vehicle at this node
       if (ph === 0) { if (onT[u]) relax(N + u, c + BOARD, s); if (onJ[u]) relax(2 * N + u, c + BOARD, s); }
       if (ph === 1 && onJ[u]) relax(2 * N + u, c + BOARD, s);
-      if (ph === 2) { if (onT[u]) relax(3 * N + u, c + BOARD, s); relax(4 * N + u, c, s); }
+      // off the jeep: walk from anywhere on its route, or take a tricycle/bukyo from the palengke terminal
+      if (ph === 2) { if (onT[u] && isT[u]) relax(3 * N + u, c + BOARD, s); relax(4 * N + u, c, s); }
       if (ph === 3) relax(4 * N + u, c, s);
       // move along a road
       const a = net.adj[u], allowed = roads[ph];
       for (let k = 0; k < a.length; k += 5) {
-        if (allowed && (!allowed.has(a[k + 2]) || a[k + 3])) continue;
+        if (allowed && (!(a[k + 2] & allowed) || a[k + 3])) continue;
         relax(ph * N + a[k], c + a[k + 1] / speed[ph], s);
       }
     }
@@ -124,7 +154,7 @@
     const rideLeg = (m, line, meters) => ({ kind: 'ride', mode: m, color: MODES[m].color, line, meters });
 
     for (const m in MODES) {
-      const M = MODES[m], allowed = new Set(MODES[m].roads), on = net.on[m];
+      const M = MODES[m], allowed = M.bit, on = net.on[m];
       // walk from home to the nearest road this vehicle uses, and from such a road to the landmark
       const a = dijkstra(h, null, n => on[n] === 1, 4000);
       const b = dijkstra(t, null, n => on[n] === 1, 4000);
@@ -156,7 +186,7 @@
         if (legs[legs.length - 1].kind !== 'walk') legs.push(walkLeg([net.nodes[t], dest]));
         legs.forEach(l => { if (l.kind === 'walk') l.meters = measureLine(l.line); });
         const rides = legs.filter(l => l.kind === 'ride'), tri = rides.filter(l => l.mode === 'tricycle').length, jeep = rides.find(l => l.mode === 'jeep');
-        if (tri && jeep && jeep.meters >= 300) {
+        if (tri && jeep && jeep.meters >= 400 && jeep.meters >= .2 * rides.reduce((s, l) => s + l.meters, 0)) { // the jeep is a real part of the trip
           const walkM = legs.filter(l => l.kind === 'walk').reduce((s, l) => s + l.meters, 0);
           result.modes.combo = {
             ok: true, combo: true, verdict: 'transfer', color: MODES.jeep.color,
