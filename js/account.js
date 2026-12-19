@@ -138,15 +138,22 @@
     tricycle: '<svg viewBox="0 0 40 26" aria-hidden="true"><path d="M3 18V8a3 3 0 0 1 3-3h12v13Z" fill="#9FD3F0" stroke="#5BA8DA" stroke-width="1.6" stroke-linejoin="round"/><path d="M6 8h9v5H6Z" fill="#EAF6FC"/><path d="M18 17h9l5-6h3" fill="none" stroke="#5B6470" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 11h6" stroke="#5B6470" stroke-width="2.2" stroke-linecap="round"/><circle cx="9" cy="20" r="3.4" fill="#3B3F45"/><circle cx="33" cy="20" r="3.4" fill="#3B3F45"/></svg>',
     jeep: '<svg viewBox="0 0 40 26" aria-hidden="true"><path d="M2 18V8a2 2 0 0 1 2-2h26l4 5h3a2 2 0 0 1 2 2v5Z" fill="#F4F1EA" stroke="#8C949C" stroke-width="1.5" stroke-linejoin="round"/><path d="M2 13h37" stroke="#EE6B6B" stroke-width="2"/><path d="M2 15.5h37" stroke="#FFD24D" stroke-width="1.6"/><path d="M5 8h4v3H5Zm6 0h4v3h-4Zm6 0h4v3h-4Zm6 0h4v3h-4Z" fill="#9FD3F0"/><path d="M1 6h31" stroke="#5B8FD6" stroke-width="2.4" stroke-linecap="round"/><circle cx="9" cy="20" r="3.4" fill="#3B3F45"/><circle cx="31" cy="20" r="3.4" fill="#3B3F45"/></svg>'
   };
+  const inner = svg => svg.replace(/^<svg[^>]*>|<\/svg>$/g, '');
+  ICON.combo = `<svg viewBox="0 0 40 26" aria-hidden="true"><svg x="0" y="0" width="26" height="17" viewBox="0 0 40 26">${inner(ICON.jeep)}</svg><svg x="14" y="9" width="26" height="17" viewBox="0 0 40 26">${inner(ICON.tricycle)}</svg></svg>`;
   const km = m => m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`;
   const mins = x => x < 1.5 ? '1 min' : `${Math.round(x)} min`;
   const VERDICT = {
     door: ['Door to door', 'ok'],
     partial: m => [`Walk ${km(m.walkM)}, then ride`, 'mid'],
     far: m => [`Long walk: ${km(m.walkM)}`, 'bad'],
-    walk: ['Walking is easier', 'mid']
+    walk: ['Walking is easier', 'mid'],
+    transfer: m => [`${m.rides} rides`, 'ok']
   };
-  const RANK = { door: 0, partial: 1, far: 2, walk: 3 };
+  const RANK = { door: 0, transfer: 1, partial: 2, far: 3, walk: 4 };
+  const NAME = { tricycle: 'tricycle', jeep: 'jeep' };
+  const sub = m => m.combo
+    ? m.legs.filter(l => l.kind === 'ride').map(l => `${NAME[l.mode]} ${km(l.meters)}`).join(', then ').replace(/^./, c => c.toUpperCase()) + ` · about ${mins(m.minutes)}`
+    : `Ride ${km(m.rideM)} · about ${mins(m.minutes)}`;
   let trip = null;
 
   window.renderTrip = async (l) => {
@@ -168,10 +175,10 @@
       <div class="modes" role="radiogroup" aria-label="Choose how to travel">${ms.map(([k, m]) => {
         if (!m.ok) return `<div class="mode off">${ICON[k]}<span class="mt"><b>${m.label}</b><small>No road for this vehicle reaches here</small></span><span class="chip bad">Not available</span></div>`;
         const v = typeof VERDICT[m.verdict] === 'function' ? VERDICT[m.verdict](m) : VERDICT[m.verdict];
-        return `<button class="mode" role="radio" aria-checked="${k === best}" data-m="${k}">${ICON[k]}<span class="mt"><b>${m.label}${k === best ? ' <em>Best</em>' : ''}</b><small>Ride ${km(m.rideM)} · about ${mins(m.minutes)}</small></span><span class="chip ${v[1]}">${v[0]}</span></button>`;
+        return `<button class="mode" role="radio" aria-checked="${k === best}" data-m="${k}">${ICON[k]}<span class="mt"><b>${m.label}${k === best ? ' <em>Best</em>' : ''}</b><small>${sub(m)}</small></span><span class="chip ${v[1]}">${v[0]}</span></button>`;
       }).join('')}</div>
       <p class="hint">Walking the whole way: ${isFinite(trip.walk.meters) ? `${km(trip.walk.meters)}, about ${mins(trip.walk.minutes)}` : 'no footpath found'}.</p>
-      <p class="fine">Estimated from road types in OpenStreetMap: jeeps on main roads, tricycles and bukyo on almost any street, even small roads. Both follow one-way streets. Routes and fares are not official.</p>`;
+      <p class="fine">Estimated from road types in OpenStreetMap: jeeps on main roads, tricycles and bukyo on almost any street, even small roads. When the jeep road is far, the 2-ride option switches to a tricycle for that part. All follow one-way streets. Routes and fares are not official.</p>`;
     box.querySelectorAll('.mode[data-m]').forEach(b => b.onclick = () => pick(b.dataset.m, true));
     // phones: the vehicles sit side by side; swiping to one picks it
     const row = box.querySelector('.modes');
@@ -194,10 +201,10 @@
       if (b.dataset.m === m && fit) b.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'nearest', inline: 'start' });
     });
     const t = trip.modes[m]; if (!t?.ok) return;
-    const f = (kind, line, color) => ({ type: 'Feature', properties: { kind, color }, geometry: { type: 'LineString', coordinates: line } });
-    draw({ type: 'FeatureCollection', features: [f('walk', t.lines.walk1, '#555'), f('walk', t.lines.walk2, '#555'), f('ride', t.lines.ride, t.color)] });
-    animate(m, t);
-    const all = [...t.lines.walk1, ...t.lines.ride, ...t.lines.walk2];
+    const f = l => ({ type: 'Feature', properties: { kind: l.kind, color: l.color || '#555' }, geometry: { type: 'LineString', coordinates: l.line } });
+    draw({ type: 'FeatureCollection', features: t.legs.filter(l => l.line.length > 1).map(f) });
+    animate(t);
+    const all = t.legs.flatMap(l => l.line);
     const b = all.reduce((b, p) => [[Math.min(b[0][0], p[0]), Math.min(b[0][1], p[1])], [Math.max(b[1][0], p[0]), Math.max(b[1][1], p[1])]], [[180, 90], [-180, -90]]);
     const wide = wrap.clientWidth > 700;
     const go = () => map.fitBounds(b, { padding: wide ? { top: 70, bottom: 50, left: 60, right: 430 } : { top: 60, bottom: document.getElementById('panel').offsetHeight + 24, left: 30, right: 30 }, pitch: 40, maxZoom: 17, duration: RM ? 0 : 900 });
@@ -247,48 +254,54 @@
   let raf = 0, runner = null;
   function stopAnim() { cancelAnimationFrame(raf); raf = 0; runner?.remove(); runner = null; }
 
-  function animate(mode, t) {
+  function animate(t) {
     stopAnim();
     if (!map.hasImage('trip-arrow')) map.addImage('trip-arrow', arrowImg(), { pixelRatio: 2 });
     if (!map.getSource('trip-arrows')) {
       map.addSource('trip-arrows', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addLayer({ id: 'trip-arrows', type: 'symbol', source: 'trip-arrows', layout: { 'icon-image': 'trip-arrow', 'icon-size': .8, 'icon-rotate': ['get', 'b'], 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true } }, 'mask');
     }
-    const ride = measure(t.lines.ride), w1 = measure(t.lines.walk1), w2 = measure(t.lines.walk2);
+    const legs = t.legs.filter(l => l.line.length).map(l => ({ ...l, g: measure(l.line) }));
+    const rides = legs.filter(l => l.kind === 'ride');
     const src = map.getSource('trip-arrows');
 
     const arrowsAt = phase => {
-      const z = map.getZoom(), mpp = 40075016.686 * Math.cos(ride.line[0][1] * rad) / (512 * 2 ** z);
+      const z = map.getZoom(), mpp = 40075016.686 * Math.cos(legs[0].line[0][1] * rad) / (512 * 2 ** z);
       const gap = 46 * mpp, feats = [];
-      for (let d = (phase % 1) * gap; d < ride.len; d += gap) { const q = at(ride, d); feats.push({ type: 'Feature', properties: { b: q.b }, geometry: { type: 'Point', coordinates: q.p } }); }
+      for (const r of rides) for (let d = (phase % 1) * gap; d < r.g.len; d += gap) { const q = at(r.g, d); feats.push({ type: 'Feature', properties: { b: q.b }, geometry: { type: 'Point', coordinates: q.p } }); }
       src.setData({ type: 'FeatureCollection', features: feats });
     };
     if (RM) { arrowsAt(.5); return; }
 
-    // the traveller: walks, rides, walks, then pauses at the landmark and starts over
+    // the traveller walks and rides each leg in turn, pauses at the landmark, then starts over
     const el = document.createElement('div');
     el.className = 'runner';
-    el.innerHTML = `<div class="rv walk">${PERSON}</div><div class="rv ride">${ICON[mode]}</div>`;
-    runner = new maplibregl.Marker({ element: el, anchor: 'bottom', pitchAlignment: 'viewport' }).setLngLat(t.lines.walk1[0]).addTo(map);
-    // timeline in seconds, walking drawn slower than riding
-    const sW1 = Math.min(5, 1.2 + w1.len / 60), sR = Math.min(18, Math.max(8, ride.len / 280)), sW2 = Math.min(5, 1.2 + w2.len / 60), hold = 2;
-    const total = sW1 + sR + sW2 + hold;
+    el.innerHTML = `<div class="rv walk">${PERSON}</div><div class="rv ride"></div>`;
+    const rideBox = el.querySelector('.ride');
+    runner = new maplibregl.Marker({ element: el, anchor: 'bottom', pitchAlignment: 'viewport' }).setLngLat(legs[0].line[0]).addTo(map);
+    // walking is drawn slower than riding; longer rides get more time
+    const rideSec = Math.min(18, Math.max(8, rides.reduce((s, r) => s + r.g.len, 0) / 280));
+    const totalRide = rides.reduce((s, r) => s + r.g.len, 0) || 1;
+    legs.forEach(l => { l.sec = l.kind === 'walk' ? Math.min(5, 1.2 + l.g.len / 60) : Math.max(3, rideSec * l.g.len / totalRide); });
+    const hold = 2, total = legs.reduce((s, l) => s + l.sec, 0) + hold;
     const start = performance.now();
-    let face = 1;
+    let face = 1, shown = '';
     const frame = now => {
-      const s = ((now - start) / 1000) % total;
+      let s = ((now - start) / 1000) % total;
       arrowsAt((now - start) / 2000);
-      let g, d, riding = false;
-      if (s < sW1) { g = w1; d = s / sW1 * w1.len; }
-      else if (s < sW1 + sR) { g = ride; const u = (s - sW1) / sR; d = (u < .5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2) * ride.len; riding = true; }
-      else if (s < sW1 + sR + sW2) { g = w2; d = (s - sW1 - sR) / sW2 * w2.len; }
-      else { g = w2; d = w2.len; }
-      const q = at(g, d), ahead = at(g, d + 3);
+      let leg = legs[legs.length - 1], d = leg.g.len, arrived = true;
+      for (const l of legs) {
+        if (s < l.sec) { const u = s / l.sec; leg = l; d = (l.kind === 'ride' ? (u < .5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2) : u) * l.g.len; arrived = false; break; }
+        s -= l.sec;
+      }
+      const riding = !arrived && leg.kind === 'ride';
+      if (riding && shown !== leg.mode) { rideBox.innerHTML = ICON[leg.mode]; shown = leg.mode; }
+      const q = at(leg.g, d), ahead = at(leg.g, d + 3);
       runner.setLngLat(q.p);
       const a = map.project(q.p), b = map.project(ahead.p);
       if (Math.abs(b.x - a.x) > .3) face = b.x < a.x ? -1 : 1;
       el.classList.toggle('riding', riding);
-      el.classList.toggle('arrived', s >= sW1 + sR + sW2);
+      el.classList.toggle('arrived', arrived);
       el.style.setProperty('--face', face);
       raf = requestAnimationFrame(frame);
     };

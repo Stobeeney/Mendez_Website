@@ -8,6 +8,7 @@
     jeep:     { label: 'Jeep',           roads: [0, 1, 2],             speed: 400, color: '#E8B93A' }  // ≈ 24 km/h
   };
   const WALK = 75; // m per minute ≈ 4.5 km/h
+  const TRANSFER_WALK = 250; // walk farther than this to or from the jeep road and a tricycle is suggested
 
   let net = null, loading = null;
 
@@ -26,7 +27,7 @@
     for (const [c, ids, name] of raw.ways) {
       for (let i = 1; i < ids.length; i++) {
         const a = ids[i - 1], b = ids[i], w = dist(raw.nodes[a], raw.nodes[b]);
-        adj[a].push(b, w, c, wrong(a, b)); adj[b].push(a, w, c, wrong(b, a));
+        adj[a].push(b, w, c, wrong(a, b), wrong(b, a)); adj[b].push(a, w, c, wrong(b, a), wrong(a, b));
       }
       for (const m in MODES) if (MODES[m].roads.includes(c)) for (const n of ids) on[m][n] = 1;
     }
@@ -45,7 +46,8 @@
   };
 
   // Dijkstra with a binary heap. allowed: Set of road classes; stop(node) ends the search early.
-  function dijkstra(src, allowed, stop, limit = Infinity) {
+  // back: search backwards (from the destination), so one-way rules are checked the other way round.
+  function dijkstra(src, allowed, stop, limit = Infinity, back = false) {
     const N = net.nodes.length, d = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1);
     const heap = [[0, src]]; d[src] = 0;
     const push = x => { heap.push(x); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
@@ -56,22 +58,70 @@
       if (stop && stop(u)) return { d, prev, hit: u };
       if (du > limit) break;
       const a = net.adj[u];
-      for (let k = 0; k < a.length; k += 4) {
-        if (allowed && (!allowed.has(a[k + 2]) || a[k + 3])) continue; // vehicles keep to one-way rules
+      for (let k = 0; k < a.length; k += 5) {
+        if (allowed && (!allowed.has(a[k + 2]) || a[k + (back ? 4 : 3)])) continue; // vehicles keep to one-way rules
         const v = a[k], nd = du + a[k + 1];
         if (nd < d[v]) { d[v] = nd; prev[v] = u; push([nd, v]); }
       }
     }
     return { d, prev, hit: -1 };
   }
+  const measureLine = line => line.reduce((s, p, i) => i ? s + dist(line[i - 1], p) : 0, 0);
   const path = (prev, end) => { const out = []; for (let n = end; n !== -1; n = prev[n]) out.push(net.nodes[n]); return out.reverse(); };
 
   // Plan a trip from home to a landmark for every vehicle, plus walking.
+  // Search over (phase, node): 0 walk → 1 tricycle → 2 jeep → 3 tricycle → 4 walk.
+  // Cost is minutes; each boarding adds BOARD minutes, so a short hop is walked instead.
+  const BOARD = 3;
+  function transfers(h, t, h0, t0) {
+    const N = net.nodes.length, P = 5, d = new Float64Array(N * P).fill(Infinity), prev = new Int32Array(N * P).fill(-1);
+    const tric = new Set(MODES.tricycle.roads), jeep = new Set(MODES.jeep.roads), onT = net.on.tricycle, onJ = net.on.jeep;
+    const speed = [WALK, MODES.tricycle.speed, MODES.jeep.speed, MODES.tricycle.speed, WALK];
+    const roads = [null, tric, jeep, tric, null];
+    const heap = [];
+    const push = (c, s) => { heap.push([c, s]); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+    const relax = (s, c, from) => { if (c < d[s]) { d[s] = c; prev[s] = from; push(c, s); } };
+    relax(h, h0 / WALK, -1);
+    const goal = 4 * N + t;
+    while (heap.length) {
+      const [c, s] = pop();
+      if (c > d[s]) continue;
+      if (s === goal) break;
+      const ph = (s / N) | 0, u = s - ph * N;
+      // change vehicle at this node
+      if (ph === 0) { if (onT[u]) relax(N + u, c + BOARD, s); if (onJ[u]) relax(2 * N + u, c + BOARD, s); }
+      if (ph === 1 && onJ[u]) relax(2 * N + u, c + BOARD, s);
+      if (ph === 2) { if (onT[u]) relax(3 * N + u, c + BOARD, s); relax(4 * N + u, c, s); }
+      if (ph === 3) relax(4 * N + u, c, s);
+      // move along a road
+      const a = net.adj[u], allowed = roads[ph];
+      for (let k = 0; k < a.length; k += 5) {
+        if (allowed && (!allowed.has(a[k + 2]) || a[k + 3])) continue;
+        relax(ph * N + a[k], c + a[k + 1] / speed[ph], s);
+      }
+    }
+    if (!isFinite(d[goal])) return null;
+    // rebuild the path and split it into one segment per phase
+    const states = []; for (let s = goal; s !== -1; s = prev[s]) states.push(s);
+    states.reverse();
+    const segs = [];
+    for (const s of states) {
+      const ph = (s / N) | 0, n = s - ph * N, last = segs[segs.length - 1];
+      if (last && last.phase === ph) last.nodes.push(n); else segs.push({ phase: ph, nodes: [n] });
+    }
+    // a segment that never moved (just a change of vehicle) is dropped
+    return segs.filter(g => g.nodes.length > 1 || g.phase === 0 || g.phase === 4);
+  }
+
   window.planTrip = function (home, dest) {
     const [h, h0] = nearest(home), [t, t0] = nearest(dest);
     const walkAll = dijkstra(h, null, n => n === t);
     const walkOnly = walkAll.hit === t ? walkAll.d[t] + h0 + t0 : Infinity;
     const result = { walk: { meters: walkOnly, minutes: walkOnly / WALK, line: walkAll.hit === t ? [home, ...path(walkAll.prev, t), dest] : null }, modes: {} };
+
+    const walkLeg = line => ({ kind: 'walk', line, meters: measureLine(line) });
+    const rideLeg = (m, line, meters) => ({ kind: 'ride', mode: m, color: MODES[m].color, line, meters });
 
     for (const m in MODES) {
       const M = MODES[m], allowed = new Set(MODES[m].roads), on = net.on[m];
@@ -84,10 +134,39 @@
       const walk1 = h0 + a.d[a.hit], walk2 = t0 + b.d[b.hit], rideM = ride.d[b.hit], walkM = walk1 + walk2;
       const verdict = rideM < 50 ? 'walk' : walkM <= 150 ? 'door' : walkM <= 800 ? 'partial' : 'far';
       result.modes[m] = {
-        ok: true, label: M.label, color: M.color, verdict,
+        ok: true, label: M.label, color: M.color, verdict, rides: 1,
         walkM, rideM, minutes: walkM / WALK + rideM / M.speed,
-        lines: { walk1: [home, ...path(a.prev, a.hit)], ride: path(ride.prev, b.hit), walk2: [...path(b.prev, b.hit).reverse(), dest] }
+        legs: [walkLeg([home, ...path(a.prev, a.hit)]), rideLeg(m, path(ride.prev, b.hit), rideM), walkLeg([...path(b.prev, b.hit).reverse(), dest])]
       };
+    }
+
+    // Jeep + tricycle: when the jeep road is far from home or from the landmark,
+    // a tricycle/bukyo covers that part (2 or 3 rides).
+    const J = result.modes.jeep;
+    if (J && J.ok && J.verdict !== 'door' && J.verdict !== 'walk') {
+      const c = transfers(h, t, h0, t0);
+      if (c) {
+        const legs = [];
+        for (const seg of c) {
+          const line = seg.nodes.map(n => net.nodes[n]);
+          legs.push(seg.phase === 0 || seg.phase === 4 ? walkLeg(line) : rideLeg(seg.phase === 2 ? 'jeep' : 'tricycle', line, measureLine(line)));
+        }
+        legs[0].line.unshift(home); legs[legs.length - 1].line.push(dest);
+        if (legs[0].kind !== 'walk') legs.unshift(walkLeg([home, net.nodes[h]]));
+        if (legs[legs.length - 1].kind !== 'walk') legs.push(walkLeg([net.nodes[t], dest]));
+        legs.forEach(l => { if (l.kind === 'walk') l.meters = measureLine(l.line); });
+        const rides = legs.filter(l => l.kind === 'ride'), tri = rides.filter(l => l.mode === 'tricycle').length, jeep = rides.find(l => l.mode === 'jeep');
+        if (tri && jeep && jeep.meters >= 300) {
+          const walkM = legs.filter(l => l.kind === 'walk').reduce((s, l) => s + l.meters, 0);
+          result.modes.combo = {
+            ok: true, combo: true, verdict: 'transfer', color: MODES.jeep.color,
+            label: rides.map(l => l.mode === 'jeep' ? 'Jeep' : 'Tricycle').join(' + '),
+            rides: rides.length, walkM, rideM: rides.reduce((s, l) => s + l.meters, 0),
+            minutes: walkM / WALK + rides.reduce((s, l) => s + l.meters / MODES[l.mode].speed, 0) + BOARD * (rides.length - 1),
+            legs
+          };
+        }
+      }
     }
     return result;
   };
