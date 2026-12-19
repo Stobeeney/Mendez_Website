@@ -26,12 +26,12 @@
   const day = (iso, i) => i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : new Date(iso + 'T12:00:00+08:00').toLocaleDateString('en-PH', { weekday: 'short', timeZone: 'Asia/Manila' });
   const r = Math.round;
 
-  const tools = document.querySelector('#explore .tools');
-  if (!tools) return;
+  const wrap = document.getElementById('explore');
+  if (!wrap) return;
   const box = document.createElement('div');
   box.className = 'wx'; box.hidden = true;
   box.innerHTML = '<button class="wx-btn" id="wxBtn" aria-expanded="false" aria-controls="wxPop"></button><div class="wx-pop" id="wxPop" hidden></div>';
-  tools.appendChild(box);
+  wrap.appendChild(box);
   const btn = box.querySelector('#wxBtn'), pop = box.querySelector('#wxPop');
 
   const toggle = open => { pop.hidden = !open; btn.setAttribute('aria-expanded', open); };
