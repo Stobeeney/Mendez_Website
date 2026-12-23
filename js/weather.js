@@ -39,6 +39,22 @@
   document.addEventListener('click', e => { if (!box.contains(e.target)) toggle(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { toggle(false); btn.focus(); } });
 
+  const switches = () => `<label class="wx-sw"><input type="checkbox" id="skySw" role="switch">Show weather and time of day</label>${window.paskoOn ? '<label class="wx-sw"><input type="checkbox" id="paskoSw" role="switch">Show Christmas lights</label>' : ''}`;
+  const wire = () => {
+    const sw = pop.querySelector('#skySw'), ps = pop.querySelector('#paskoSw');
+    sw.checked = window.skyOn(); sw.onchange = () => window.skyOn(sw.checked);
+    if (ps) { ps.checked = window.paskoOn(); ps.onchange = () => window.paskoOn(ps.checked); }
+  };
+
+  // No forecast yet or the service is down: keep the button, so the switches can still be reached
+  function noForecast() {
+    btn.innerHTML = `${svg('part')}<span>Weather</span>`;
+    btn.setAttribute('aria-label', 'Weather and map settings');
+    pop.innerHTML = `<p class="wx-meta">The forecast can’t be loaded right now. It will show here once it’s back.</p>${switches()}`;
+    wire();
+    box.hidden = false;
+  }
+
   function render(d) {
     const c = d.current, [label, ic] = kind(c.weather_code);
     const icon = !c.is_day && ic === 'sun' ? 'moon' : !c.is_day && ic === 'part' ? 'partn' : ic;
@@ -52,15 +68,21 @@
     pop.innerHTML = `<div class="wx-now">${svg(icon, 44)}<div><b>${r(c.temperature_2m)}°C</b><span>${label} in Mendez</span></div></div>
       <p class="wx-meta">Feels like ${r(c.apparent_temperature)}° · Humidity ${c.relative_humidity_2m}% · Wind ${r(c.wind_speed_10m)} km/h</p>
       <ul>${days}</ul>
-      <label class="wx-sw"><input type="checkbox" id="skySw" role="switch">Show the weather and time of day on the map</label>
+      ${switches()}
       <p class="wx-src">Updated ${time} · Forecast by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>`;
-    const sw = pop.querySelector('#skySw');
-    if (sw) { sw.checked = window.skyOn(); sw.onchange = () => window.skyOn(sw.checked); }
+    wire();
     window.setSky?.(ic);
     box.hidden = false;
   }
 
-  const get = () => fetch(URL).then(res => { if (!res.ok) throw new Error(res.status); return res.json(); }).then(render).catch(() => {});
+  let loaded = false, last = 0;
+  const get = () => {
+    last = Date.now();
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 12000);
+    return fetch(URL, { signal: stop.signal }).then(res => { if (!res.ok) throw new Error(res.status); return res.json(); })
+      .then(d => { render(d); loaded = true; }).catch(() => { if (!loaded && box.hidden) noForecast(); }).finally(() => clearTimeout(timer));
+  };
   get();
-  setInterval(() => { if (!document.hidden) get(); }, 15 * 60 * 1000);
+  // every 15 minutes, or every minute until the first forecast arrives
+  setInterval(() => { if (!document.hidden && Date.now() - last >= (loaded ? 15 : 1) * 60000 - 500) get(); }, 60000);
 })();

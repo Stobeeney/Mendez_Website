@@ -133,6 +133,7 @@
     tricycle: '<svg viewBox="0 0 40 26" aria-hidden="true"><path d="M3 18V8a3 3 0 0 1 3-3h12v13Z" fill="#9FD3F0" stroke="#5BA8DA" stroke-width="1.6" stroke-linejoin="round"/><path d="M6 8h9v5H6Z" fill="#EAF6FC"/><path d="M18 17h9l5-6h3" fill="none" stroke="#5B6470" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 11h6" stroke="#5B6470" stroke-width="2.2" stroke-linecap="round"/><circle cx="9" cy="20" r="3.4" fill="#3B3F45"/><circle cx="33" cy="20" r="3.4" fill="#3B3F45"/></svg>',
     jeep: '<svg viewBox="0 0 40 26" aria-hidden="true"><path d="M2 18V8a2 2 0 0 1 2-2h26l4 5h3a2 2 0 0 1 2 2v5Z" fill="#F4F1EA" stroke="#8C949C" stroke-width="1.5" stroke-linejoin="round"/><path d="M2 13h37" stroke="#EE6B6B" stroke-width="2"/><path d="M2 15.5h37" stroke="#FFD24D" stroke-width="1.6"/><path d="M5 8h4v3H5Zm6 0h4v3h-4Zm6 0h4v3h-4Zm6 0h4v3h-4Z" fill="#9FD3F0"/><path d="M1 6h31" stroke="#5B8FD6" stroke-width="2.4" stroke-linecap="round"/><circle cx="9" cy="20" r="3.4" fill="#3B3F45"/><circle cx="31" cy="20" r="3.4" fill="#3B3F45"/></svg>'
   };
+  window.VEHICLE_ICON = { tricycle: ICON.tricycle, jeep: ICON.jeep };
   const inner = svg => svg.replace(/^<svg[^>]*>|<\/svg>$/g, '');
   ICON.combo = `<svg viewBox="0 0 40 26" aria-hidden="true"><svg x="0" y="0" width="26" height="17" viewBox="0 0 40 26">${inner(ICON.jeep)}</svg><svg x="14" y="9" width="26" height="17" viewBox="0 0 40 26">${inner(ICON.tricycle)}</svg></svg>`;
   const km = m => m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`;

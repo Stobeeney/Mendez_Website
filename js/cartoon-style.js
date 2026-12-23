@@ -58,6 +58,7 @@
       sources: {
         openmaptiles: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' },
         town: { type: 'geojson', data: boundary },
+        orchard: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
         houses: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
         mask: { type: 'geojson', data: { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[119, 13], [123, 13], [123, 15.5], [119, 15.5], [119, 13]], ring.slice().reverse()] } } }
       },
@@ -87,6 +88,11 @@
           layout: { 'symbol-placement': 'line', 'symbol-spacing': 70, 'icon-image': ['match', ['get', 'class'], 'wood', 'tree', 'tree-round'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 13.2, .32, 16, .6, 18, .95], 'icon-anchor': 'bottom', 'icon-pitch-alignment': 'viewport', 'icon-rotation-alignment': 'viewport', 'icon-allow-overlap': false, 'icon-padding': 0 } },
         { id: 'park-trees', type: 'symbol', ...src, 'source-layer': 'park', minzoom: 13.2, filter: POLY,
           layout: { 'symbol-placement': 'line', 'symbol-spacing': 60, 'icon-image': 'tree-round', 'icon-size': ['interpolate', ['linear'], ['zoom'], 13.2, .32, 16, .6, 18, .95], 'icon-anchor': 'bottom', 'icon-pitch-alignment': 'viewport', 'icon-rotation-alignment': 'viewport' } },
+
+        // Trees scattered over fields and empty land (js/houses.js keeps them off roads and houses)
+        { id: 'orchard', type: 'symbol', source: 'orchard', minzoom: 14,
+          layout: { 'icon-image': ['match', ['get', 'k'], 0, 'tree', 'tree-round'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 14, ['*', .24, ['get', 's']], 16, ['*', .5, ['get', 's']], 18, ['*', .95, ['get', 's']]], 'icon-anchor': 'bottom', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-z-order': 'viewport-y' },
+          paint: { 'icon-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 14.5, 1] } },
 
         // Pastel blocks for buildings
         { id: 'buildings-raw', type: 'fill', ...src, 'source-layer': 'building', minzoom: 14, paint: { 'fill-opacity': 0 } }, // keeps the shapes loaded for houses.js

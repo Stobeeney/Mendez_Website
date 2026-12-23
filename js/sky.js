@@ -29,6 +29,7 @@
     return s.alt < 5 ? 'sunset' : s.alt < 32 ? 'hapon' : 'day'; // hapon starts at about 3 PM
   }
   window.skyPhase = phaseAt;
+  window.skyKind = () => now.kind;
 
   let now = { kind: '', phase: 'day' }, raf = 0, drops = [];
 
@@ -93,6 +94,7 @@
     const kind = on ? now.kind : '', phase = on ? now.phase : 'day', wet = kind === 'rain' || kind === 'storm';
     tint.dataset.sky = kind === 'fog' ? 'fog' : wet && phase !== 'night' ? 'grey' : '';
     glow.dataset.sky = !wet && kind !== 'fog' && phase !== 'day' && phase !== 'night' ? phase : ''; // no glow behind rain clouds
+    map.getContainer().dataset.phase = phase;
     aim();
     const area = cv.width * cv.height / 1e6;
     rain(kind === 'storm' ? Math.round(150 * area) + 40 : kind === 'rain' ? Math.round(70 * area) + 20 : 0);

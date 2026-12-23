@@ -65,7 +65,7 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:12px;flex-
 .fine{margin:6px 0 0;color:var(--mute);font-size:13px}
 
 /* toast */
-.toast{position:fixed;left:50%;bottom:24px;z-index:60;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-weight:500;max-width:min(480px,calc(100% - 32px));box-shadow:0 12px 30px rgba(0,0,0,.2);transition:opacity .3s,transform .4s cubic-bezier(.16,1,.3,1)}
+.toast{width:max-content;position:fixed;left:50%;bottom:24px;z-index:60;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-weight:500;max-width:min(480px,calc(100% - 32px));box-shadow:0 12px 30px rgba(0,0,0,.2);transition:opacity .3s,transform .4s cubic-bezier(.16,1,.3,1)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* search + filters, floating over the map */
@@ -193,6 +193,30 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:12px;flex-
 @keyframes wave{50%{transform:skewY(6deg) scaleX(.94)}}
 .bob{animation:bob 1.6s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-2px)}}
+
+/* at night a warm pool of light spills around each landmark */
+.mk .spr{position:relative}
+.mk .spr::before{content:"";position:absolute;z-index:-1;left:-28%;right:-28%;bottom:-22%;height:95%;background:radial-gradient(closest-side,rgba(255,214,120,.85),rgba(255,206,110,.35) 55%,transparent);opacity:0;transition:opacity 1.2s;pointer-events:none}
+[data-phase=night] .mk .spr::before{opacity:1}
+[data-phase=sunset] .mk .spr::before{opacity:.35}
+
+/* Christmas: garland, parols and the tree (js/pasko.js) */
+.garland,.pasko-deco{display:none}
+.pasko .garland{display:block;position:absolute;left:0;right:0;top:100%;height:20px;pointer-events:none;overflow:hidden}
+.garland svg{display:block}
+.garland .b{animation:bulb 2.4s steps(1) infinite}
+.garland .b1{animation-delay:-.8s}
+.garland .b2{animation-delay:-1.6s}
+@keyframes bulb{0%{opacity:1}34%{opacity:.4}}
+.pasko .bar,.pasko .wx,.pasko .pinbar{margin-top:10px}
+.pasko .pasko-deco{display:block;position:absolute;right:-3%;bottom:6%;width:30%;pointer-events:none}
+.pasko .pasko-deco.tree{right:-10%;width:40%}
+.pasko-deco svg{display:block;width:100%!important;height:auto;transform-origin:50% 100%;animation:sway 3.6s ease-in-out infinite}
+.pasko-deco.tree svg{animation:none}
+.mid .pasko-deco{display:none}
+.pasko .mk[data-id=church] .pasko-deco{width:36%;right:-10%}
+[data-phase=night] .pasko-deco svg{filter:drop-shadow(0 0 6px rgba(255,214,92,.95))}
+@keyframes sway{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
 
 /* hover card */
 #card{position:absolute;z-index:6;width:260px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;box-shadow:0 12px 32px rgba(30,40,50,.14);pointer-events:none;opacity:0;transform:translateY(6px) scale(.97);transition:opacity .2s,transform .3s cubic-bezier(.16,1,.3,1)}

@@ -32,7 +32,9 @@ Then open http://localhost:5500. You need a web server, because opening `index.h
 | `js/app.js` | Map setup, markers, hover cards, detail panel, filters, search |
 | `js/account.js` | Sign up (name, barangay, street), home pin, and the "How to get here" comparison |
 | `js/routing.js` | In-browser route finder over `data/roads.json`, with the roads each vehicle can use; tricycles and jeeps follow one-way streets, passenger jeeps keep to their highway and Poblacion routes, and for places off them (Anuling, Panungyan and others) a jeep-to-the-palengke + tricycle/bukyo option appears |
-| `js/houses.js` | Splits the map's buildings into single houses, each with its own pastel colour |
+| `js/houses.js` | Splits the map's buildings into single houses, each with its own pastel colour, and plants trees on empty land |
+| `js/pasko.js` | Parols and Christmas lights, shown from December 1 to January 6. Preview with `?pasko=1` |
+| `js/life.js` | Jeeps and tricycles driving on the real roads, and drifting clouds |
 | `js/sky.js` | Shows the real weather and time of day on the map, from the sun's position over Mendez. Preview with `?sky=sunrise`, `day`, `hapon`, `sunset`, `night`, `rain`, `storm` or `fog` |
 | `js/weather.js` | Current weather and 4-day forecast for Mendez, from Open-Meteo |
 | `data/roads.json` | Mendez road network from OpenStreetMap (fetched 2026-12-13; one-way tags added 2026-12-20) |

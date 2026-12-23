@@ -64,13 +64,23 @@
   const load = document.getElementById('load');
   document.getElementById('ldArt').innerHTML = renderSprite(byId.church).svg;
   let ready = false;
-  const showTown = (ms = 0) => map.fitBounds(BOUNDS, { padding: PAD(), pitch: 30, bearing: -10, duration: RM ? 0 : ms });
+  let townView = null; // the exact opening view, so coming back to the whole town always looks the same
+  const showTown = (ms = 0) => townView && townView.w === innerWidth ? map.flyTo({ ...townView, duration: RM ? 0 : ms, essential: true }) : map.fitBounds(BOUNDS, { padding: PAD(), pitch: 30, bearing: -10, duration: RM ? 0 : ms });
   const reveal = () => {
     if (ready) return;
     ready = true;
+    townView = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing(), w: innerWidth };
     map.setMinZoom(map.getZoom() - 1); // a little room to see the neighbouring towns
     load.classList.add('done');
     placeLabels();
+    // opening: glide down to the town while the landmarks pop up, once per visit and never over a shared link
+    let first = true; try { first = !sessionStorage.getItem('mendez.seen'); sessionStorage.setItem('mendez.seen', '1'); } catch (e) { }
+    if (!RM && first && !location.hash) {
+      map.jumpTo({ zoom: map.getZoom() - .8, pitch: 0, bearing: -38 });
+      showTown(2600);
+      sorted.forEach((l, i) => { const el = mkEl(l.id); el.style.setProperty('--d', .5 + i * .03 + 's'); el.classList.add('in'); });
+      setTimeout(() => document.querySelectorAll('.mk.in').forEach(el => el.classList.remove('in')), 2700);
+    }
   };
   // Show the map as soon as the first tiles arrive; 'load' waits for every tile.
   map.on('sourcedata', e => { if (e.tile && e.sourceId === 'openmaptiles') reveal(); });
@@ -142,7 +152,7 @@
     el.classList.add('on');
     el.dataset.z = el.dataset.z || el.style.zIndex;
     el.style.zIndex = 999;
-    if (openId) return;
+    if (openId || !matchMedia('(hover: hover)').matches) return; // the preview card is for mouse users; a tap opens the place
     card.innerHTML = `<h3>${esc(l.name)}</h3>${catHTML(l)}<p>${esc(l.blurb)}</p><div class="go">Click for details</div>`;
     const r = el.querySelector('.spr').getBoundingClientRect(), w = wrap.getBoundingClientRect(), cw = card.offsetWidth, ch = card.offsetHeight;
     let x = r.right - w.left + 12; if (x + cw > w.width - 12) x = r.left - w.left - cw - 12;
