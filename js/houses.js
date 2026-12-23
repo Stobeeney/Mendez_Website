@@ -9,6 +9,7 @@
     if (map.getZoom() < 14 || !map.getSource('houses')) return;
     const before = list.length;
     for (const f of map.querySourceFeatures('openmaptiles', { sourceLayer: 'building' })) {
+      if (f.tile.z < 14) continue; // farther tiles hold whole blocks as one blob
       const g = f.geometry, polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
       for (const p of polys) {
         const a = p[0][0], key = a[0].toFixed(5) + a[1].toFixed(5);

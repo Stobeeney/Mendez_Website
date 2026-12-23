@@ -141,9 +141,14 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:12px;flex-
 .wx-sw input:checked{background:var(--ink)}
 .wx-sw input:checked::before{transform:translateX(14px)}
 /* real sky over the ground, under the landmarks */
-.sky-tint,.sky-rain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sky-tint,.sky-rain,.sky-sun{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .sky-tint{mix-blend-mode:multiply;transition:background-color 1.2s}
 .sky-tint[data-sky=grey]{background:#F1F5F9}
+.sky-sun{opacity:0;transition:opacity 1.2s}
+.sky-sun[data-sky]:not([data-sky=""]){opacity:1}
+.sky-sun[data-sky=sunrise]{background:radial-gradient(circle at var(--x,90%) var(--y,50%),rgba(255,196,150,.6),rgba(255,190,190,.22) 38%,transparent 68%)}
+.sky-sun[data-sky=hapon]{background:radial-gradient(circle at var(--x,10%) var(--y,50%),rgba(255,206,110,.32),rgba(255,222,140,.1) 40%,transparent 66%)}
+.sky-sun[data-sky=sunset]{background:radial-gradient(circle at var(--x,10%) var(--y,50%),rgba(255,150,100,.46),rgba(244,140,150,.2) 40%,rgba(130,110,190,.1) 75%)}
 .sky-tint[data-sky=fog]{mix-blend-mode:normal;background:rgba(255,255,255,.38)}
 .wx-src{margin:6px 0 0;font-size:11px;color:var(--mute)}
 .wx-src a{color:inherit}

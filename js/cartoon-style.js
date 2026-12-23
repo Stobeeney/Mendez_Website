@@ -5,6 +5,9 @@
   const houses = cs => ['match', ['get', 'c'], 0, cs[0], 1, cs[1], 2, cs[2], 3, cs[3], 4, cs[4], cs[5]];
   window.HOUSE_COLORS = {
     day: houses(['#FFDCCB', '#D3EAF8', '#FFEDB8', '#D9EFD0', '#EEDDF3', '#FFF8EC']),
+    sunrise: houses(['#FFD3C4', '#DFE3F6', '#FFE6B8', '#E3EBCB', '#F6D6E6', '#FFF1E6']),
+    hapon: houses(['#FFD2B0', '#D8E6E4', '#FFE09A', '#DDE6B4', '#F2D8D6', '#FFF1D0']),
+    sunset: houses(['#FFBFA0', '#D9CDE8', '#FFD291', '#DFD6B0', '#EFBFD0', '#FFE2C6']),
     night: houses(['#FFDDA6', '#FFE7B5', '#FFD384', '#FFE3AE', '#F2D8B6', '#FFEECB'])
   };
   const C = {
