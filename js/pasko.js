@@ -83,10 +83,10 @@
     const size = k => ['interpolate', ['exponential', 1.5], ['zoom'], 14.6, 1.3 * k, 16, 2.4 * k, 18, 4.6 * k];
     const near = ['!', ['has', 'far']];
     map.addLayer({ id: 'pasko-wire', type: 'line', source: 'pasko-wires', minzoom: 15, paint: { 'line-color': '#5E7F62', 'line-width': 1, 'line-opacity': .5, 'line-translate': lift } }, under);
-    map.addLayer({ id: 'pasko-glow', type: 'circle', source: 'pasko-lights', minzoom: 14.6, filter: near, paint: { 'circle-color': ['get', 'c'], 'circle-radius': size(4), 'circle-blur': 1, 'circle-opacity': .25, 'circle-translate': lift } }, under);
+    map.addLayer({ id: 'pasko-glow', type: 'circle', source: 'pasko-lights', minzoom: 14.6, filter: near, paint: { 'circle-color': ['get', 'c'], 'circle-radius': size(4), 'circle-blur': 1, 'circle-opacity': .15, 'circle-translate': lift } }, under);
     // from afar the lights blend into a soft golden glow along the roads, with no separate dots
-    map.addLayer({ id: 'pasko-far-glow', type: 'circle', source: 'pasko-lights', maxzoom: 14.6, filter: ['has', 'far'], paint: { 'circle-color': '#FFD067', 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 12, 5, 14.6, 26], 'circle-blur': 1, 'circle-opacity': .3 } }, under);
-    map.addLayer({ id: 'pasko-bulbs', type: 'circle', source: 'pasko-lights', minzoom: 14.6, filter: near, paint: { 'circle-color': ['get', 'c'], 'circle-radius': size(1), 'circle-translate': lift } }, under);
+    map.addLayer({ id: 'pasko-far-glow', type: 'circle', source: 'pasko-lights', maxzoom: 14.6, filter: ['has', 'far'], paint: { 'circle-color': '#FFD067', 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 12, 5, 14.6, 26], 'circle-blur': 1, 'circle-opacity': .2 } }, under);
+    map.addLayer({ id: 'pasko-bulbs', type: 'circle', source: 'pasko-lights', minzoom: 14.6, filter: near, paint: { 'circle-color': ['get', 'c'], 'circle-radius': size(1), 'circle-opacity': .5, 'circle-translate': lift } }, under);
     map.addLayer({ id: 'pasko-parol', type: 'symbol', source: 'pasko-parols', minzoom: 15, layout: { 'icon-image': ['get', 'i'], 'icon-anchor': 'bottom', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 15, .62, 16.5, .95, 18, 1.8] } }, under);
     show();
     if (RM) return;
@@ -96,9 +96,9 @@
       if (!on || document.hidden || map.getZoom() < 12) return;
       turn = (turn + 1) % 3;
       const dark = ['night', 'sunset'].includes(map.getContainer().dataset.phase), by = (hi, lo) => ['match', ['get', 'g'], turn, hi, lo];
-      map.setPaintProperty('pasko-bulbs', 'circle-opacity', by(1, .7));
-      map.setPaintProperty('pasko-glow', 'circle-opacity', by(dark ? 1 : .4, dark ? .45 : .15));
-      map.setPaintProperty('pasko-far-glow', 'circle-opacity', dark ? .8 : .35);
+      map.setPaintProperty('pasko-bulbs', 'circle-opacity', by(.6, .35));
+      map.setPaintProperty('pasko-glow', 'circle-opacity', by(dark ? .4 : .18, dark ? .18 : .07));
+      map.setPaintProperty('pasko-far-glow', 'circle-opacity', dark ? .4 : .2);
     }, 800);
   }
 
