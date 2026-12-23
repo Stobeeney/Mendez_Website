@@ -84,14 +84,7 @@
 
   const bar = $('pinbar');
   let draft = null, pin = null;
-  const brgyCenter = name => {
-    try {
-      const want = name.toLowerCase();
-      const f = map.querySourceFeatures('openmaptiles', { sourceLayer: 'place' }).find(f => String(f.properties['name:latin'] || f.properties.name || '').toLowerCase() === want);
-      if (f) return f.geometry.coordinates;
-    } catch (e) { }
-    return null;
-  };
+  const brgyCenter = name => window.mendezApp.brgyAt[name];
   function startPin(d) {
     draft = d;
     closePanel(); dlg.open && dlg.close();
@@ -133,6 +126,8 @@
   let tt;
   function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 5000); }
 
+  window.mendezToast = toast;
+
   /* ---------- how to get there ---------- */
   const ICON = {
     tricycle: '<svg viewBox="0 0 40 26" aria-hidden="true"><path d="M3 18V8a3 3 0 0 1 3-3h12v13Z" fill="#9FD3F0" stroke="#5BA8DA" stroke-width="1.6" stroke-linejoin="round"/><path d="M6 8h9v5H6Z" fill="#EAF6FC"/><path d="M18 17h9l5-6h3" fill="none" stroke="#5B6470" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 11h6" stroke="#5B6470" stroke-width="2.2" stroke-linecap="round"/><circle cx="9" cy="20" r="3.4" fill="#3B3F45"/><circle cx="33" cy="20" r="3.4" fill="#3B3F45"/></svg>',
@@ -142,32 +137,73 @@
   ICON.combo = `<svg viewBox="0 0 40 26" aria-hidden="true"><svg x="0" y="0" width="26" height="17" viewBox="0 0 40 26">${inner(ICON.jeep)}</svg><svg x="14" y="9" width="26" height="17" viewBox="0 0 40 26">${inner(ICON.tricycle)}</svg></svg>`;
   const km = m => m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`;
   const mins = x => x < 1.5 ? '1 min' : `${Math.round(x)} min`;
-  const VERDICT = {
-    door: ['Door to door', 'ok'],
-    partial: m => [`Walk ${km(m.walkM)}, then ride`, 'mid'],
-    far: m => [`Long walk: ${km(m.walkM)}`, 'bad'],
-    walk: ['Walking is easier', 'mid'],
-    transfer: m => [`${m.rides} rides`, 'ok']
-  };
   const RANK = { door: 0, transfer: 1, partial: 2, far: 3, walk: 4 };
   const NAME = { tricycle: 'tricycle/bukyo', jeep: 'jeep' };
-  const sub = m => m.combo
-    ? m.legs.filter(l => l.kind === 'ride').map((l, i, r) => l.mode === 'jeep' && r[i + 1] ? `jeep ${km(l.meters)} to the palengke` : `${NAME[l.mode]} ${km(l.meters)}`).join(', then ').replace(/^./, c => c.toUpperCase()) + ` · about ${mins(m.minutes)}`
-    : `Ride ${km(m.rideM)} · about ${mins(m.minutes)}`;
-  let trip = null;
+  // one line under the vehicle's name
+  const sub = m => {
+    if (m.combo) {
+      const r = m.legs.filter(l => l.kind === 'ride').map((l, i, a) => l.mode === 'jeep' && a[i + 1] ? 'jeep to the palengke' : NAME[l.mode]);
+      return `${m.rides} rides: ${r.slice(0, -1).join(', ')}, then ${r[r.length - 1]}`;
+    }
+    if (m.verdict === 'walk') return 'So close that walking is easier';
+    if (m.verdict === 'door') return `${km(m.rideM)}, door to door`;
+    return `${km(m.rideM)} ride, but ${km(m.walkM)} of walking`;
+  };
+  // the picked route, one step per leg; walks of a few metres are left out
+  const FOOT = '<svg viewBox="0 0 40 26" aria-hidden="true"><g transform="translate(11 0) scale(.8)"><circle cx="12" cy="5" r="4" fill="#E9B48C" stroke="#C98E64"/><rect x="7.5" y="10" width="9" height="10" rx="4" fill="#EE6B7E" stroke="#C94F62"/><path d="M10 20l-2 9M14 20l3 9" stroke="#5B7FA6" stroke-width="3" stroke-linecap="round"/></g></svg>';
+  const steps = (m, l) => {
+    const legs = m.legs.filter(x => x.kind === 'ride' || x.meters >= 30);
+    return legs.map((x, i) => {
+      const next = legs[i + 1];
+      const t = x.kind === 'walk'
+        ? (next ? `Walk to where the ${NAME[next.mode]} passes` : `Walk to ${esc(l.name)}`)
+        : x.mode === 'jeep' ? (next?.kind === 'ride' ? 'Ride a jeep and get off at the palengke' : 'Ride a jeep')
+          : next?.mode === 'jeep' ? 'Take a tricycle/bukyo to the jeep route' : 'Take a tricycle/bukyo';
+      return `<li>${x.kind === 'walk' ? FOOT : ICON[x.mode]}<span>${t}</span><small>${km(x.meters)}</small></li>`;
+    }).join('');
+  };
+  let trip = null, tripTo = null;
+
+  /* ---------- start from the phone's location (kept only until the page closes) ---------- */
+  let here = null, hereMk = null;
+  function setHere(p) {
+    here = p; hereMk?.remove(); hereMk = null;
+    if (!p) return;
+    const el = document.createElement('div');
+    el.className = 'home here';
+    el.innerHTML = `<div class="lab">You are here</div><div class="who-here">${PERSON}</div>`;
+    hereMk = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(p).addTo(map);
+  }
+  function locate(l, btn) {
+    const label = btn.textContent;
+    const say = msg => { btn.disabled = false; btn.textContent = label; toast(msg); };
+    if (!navigator.geolocation || !window.isSecureContext) { say('This browser can’t share your location here. Pin your home instead.'); return; }
+    btn.disabled = true; btn.textContent = 'Finding you…';
+    navigator.geolocation.getCurrentPosition(g => {
+      const p = [g.coords.longitude, g.coords.latitude];
+      if (!window.insideMendez(p)) { say('You are outside Mendez right now. Routes only start inside the town, so pin your home instead.'); return; }
+      setHere(p);
+      if (isOpen() === l.id) window.renderTrip(l);
+    }, e => say(e.code === 1 ? 'Location is turned off for this site. Allow it in your browser, or pin your home instead.' : 'Your location could not be found. Try again, or pin your home instead.'),
+    { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+  }
 
   window.renderTrip = async (l) => {
     const box = $('trip'); if (!box) return;
-    if (!user) {
-      box.innerHTML = `<h3>How to get here</h3><p class="hint">Sign up and pin your home to see if you can get here by tricycle/bukyo or jeep.</p><button class="btn ghost" id="tripSign">Sign up</button>`;
+    const from = here || (user && [user.lng, user.lat]);
+    if (!from) {
+      box.innerHTML = `<h3>How to get here</h3><p class="hint">See if a tricycle/bukyo or a jeep can take you, starting from where you are or from your home.</p>
+        <div class="acts"><button class="btn" id="tripHere">Use my location</button><button class="btn ghost" id="tripSign">Pin my home</button></div>`;
+      $('tripHere').onclick = e => locate(l, e.currentTarget);
       $('tripSign').onclick = () => openForm();
       return;
     }
-    box.innerHTML = `<h3>How to get here from your home</h3><p class="hint">Finding routes…</p>`;
+    const title = `<h3>From ${here ? 'where you are' : 'your home'}</h3>`;
+    box.innerHTML = `${title}<p class="hint">Finding routes…</p>`;
     try { await window.loadRoads(); }
-    catch (e) { box.innerHTML = `<h3>How to get here from your home</h3><p class="hint">The road data could not load. Check your connection and reopen this landmark.</p>`; return; }
+    catch (e) { box.innerHTML = `${title}<p class="hint">The road data could not load. Check your connection and reopen this landmark.</p>`; return; }
     if (isOpen() !== l.id) return; // visitor moved on while loading
-    trip = window.planTrip([user.lng, user.lat], [l.lng, l.lat]);
+    trip = window.planTrip(from, [l.lng, l.lat]); tripTo = l;
     // a jeep with a long walk is hidden when the jeep + tricycle option covers that walk
     const ms = Object.entries(trip.modes).filter(([k, m]) => !(k === 'jeep' && trip.modes.combo && m.verdict === 'far'));
     const ranked = ms.filter(([, m]) => m.ok && m.verdict !== 'walk').sort((a, b) => RANK[a[1].verdict] - RANK[b[1].verdict] || a[1].minutes - b[1].minutes);
@@ -175,14 +211,16 @@
     // a long tricycle trip is a costly special hire, so jeep + tricycle wins if it is not much slower
     const T = trip.modes.tricycle, C = trip.modes.combo;
     if (best === 'tricycle' && C && T.rideM > 3000 && C.minutes <= T.minutes + 6) best = 'combo';
-    box.innerHTML = `<h3>How to get here from your home</h3>
+    box.innerHTML = `${title}
       <div class="modes" role="radiogroup" aria-label="Choose how to travel">${ms.map(([k, m]) => {
-        if (!m.ok) return `<div class="mode off">${ICON[k]}<span class="mt"><b>${m.label}</b><small>No road for this vehicle reaches here</small></span><span class="chip bad">Not available</span></div>`;
-        const v = typeof VERDICT[m.verdict] === 'function' ? VERDICT[m.verdict](m) : VERDICT[m.verdict];
-        return `<button class="mode" role="radio" aria-checked="${k === best}" data-m="${k}">${ICON[k]}<span class="mt"><b>${m.label}${k === best ? ' <em>Best</em>' : ''}</b><small>${sub(m)}</small></span><span class="chip ${v[1]}">${v[0]}</span></button>`;
+        if (!m.ok) return `<div class="mode off">${ICON[k]}<span class="mt"><b>${m.label}</b><small>No route reaches here</small></span></div>`;
+        return `<button class="mode" role="radio" aria-checked="${k === best}" data-m="${k}">${ICON[k]}<span class="mt"><b>${m.label}</b><small>${sub(m)}</small></span><span class="tm"><strong>${mins(m.minutes)}</strong>${k === best ? '<em>Best</em>' : ''}</span></button>`;
       }).join('')}</div>
-      <p class="hint">Walking the whole way: ${isFinite(trip.walk.meters) ? `${km(trip.walk.meters)}, about ${mins(trip.walk.minutes)}` : 'no footpath found'}.</p>
-      <p class="fine">Estimated from OpenStreetMap: passenger jeeps only on their routes along the highway (Mendez–Tagaytay, J. P. Rizal, Indang–Mendez) and around the Poblacion, tricycles and bukyo on almost any street. For places off the highway, the 2-ride option has you get off the jeep at the palengke and take a tricycle/bukyo from there. All follow one-way streets. Routes and fares are not official.</p>`;
+      <ol class="steps" id="steps"></ol>
+      <p class="hint">Walking all the way: ${isFinite(trip.walk.meters) ? `${km(trip.walk.meters)}, about ${mins(trip.walk.minutes)}` : 'no footpath found'}.</p>
+      <p class="fine">Times and routes are estimates from OpenStreetMap roads, not official routes.</p>
+      <button class="link" id="tripSwap">${here ? (user ? 'Start from my home instead' : 'Clear my location') : 'Start from my location instead'}</button>`;
+    $('tripSwap').onclick = e => { if (here) { setHere(null); window.clearTrip(); window.renderTrip(l); } else { const b = e.currentTarget; locate(l, b); } };
     box.querySelectorAll('.mode[data-m]').forEach(b => b.onclick = () => pick(b.dataset.m, true));
     // phones: the vehicles sit side by side; swiping to one picks it
     const row = box.querySelector('.modes');
@@ -206,13 +244,14 @@
       else if (b.dataset.m === m) b.parentElement.scrollLeft = b.offsetLeft - b.parentElement.offsetLeft; // show the picked card on phones
     });
     const t = trip.modes[m]; if (!t?.ok) return;
+    $('steps').innerHTML = steps(t, tripTo);
     const f = l => ({ type: 'Feature', properties: { kind: l.kind, color: l.color || '#555' }, geometry: { type: 'LineString', coordinates: l.line } });
     draw({ type: 'FeatureCollection', features: t.legs.filter(l => l.line.length > 1).map(f) });
     animate(t);
     const all = t.legs.flatMap(l => l.line);
     const b = all.reduce((b, p) => [[Math.min(b[0][0], p[0]), Math.min(b[0][1], p[1])], [Math.max(b[1][0], p[0]), Math.max(b[1][1], p[1])]], [[180, 90], [-180, -90]]);
     const wide = wrap.clientWidth > 700;
-    const go = () => map.fitBounds(b, { padding: wide ? { top: 70, bottom: 50, left: 60, right: 430 } : { top: 60, bottom: document.getElementById('panel').offsetHeight + 24, left: 30, right: 30 }, pitch: 40, maxZoom: 17, duration: RM ? 0 : 900 });
+    const go = () => map.fitBounds(b, { padding: wide ? { top: 110, bottom: 50, left: 60, right: 430 } : { top: 120, bottom: document.getElementById('panel').offsetHeight + 24, left: 30, right: 30 }, pitch: 40, maxZoom: 17, duration: RM ? 0 : 900 });
     if (fit || !map.isMoving()) go(); else map.once('moveend', go);
   }
 

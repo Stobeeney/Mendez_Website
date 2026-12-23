@@ -52,7 +52,11 @@
     pop.innerHTML = `<div class="wx-now">${svg(icon, 44)}<div><b>${r(c.temperature_2m)}°C</b><span>${label} in Mendez</span></div></div>
       <p class="wx-meta">Feels like ${r(c.apparent_temperature)}° · Humidity ${c.relative_humidity_2m}% · Wind ${r(c.wind_speed_10m)} km/h</p>
       <ul>${days}</ul>
+      <label class="wx-sw"><input type="checkbox" id="skySw" role="switch">Show the weather on the map</label>
       <p class="wx-src">Updated ${time} · Forecast by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>`;
+    const sw = pop.querySelector('#skySw');
+    if (sw) { sw.checked = window.skyOn(); sw.onchange = () => window.skyOn(sw.checked); }
+    window.setSky?.(ic, !!c.is_day);
     box.hidden = false;
   }
 

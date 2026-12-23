@@ -34,11 +34,14 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const catHTML = l => `<span class="cat">${esc(CATS[l.cat].label)} · ${esc(l.brgy)}</span>`;
 
+  // room for the search bar and filters that float over the map
+  const PAD = () => innerWidth > 700 ? { top: 76, bottom: 36, left: 24, right: 24 } : { top: 112, bottom: 40, left: 8, right: 8 };
+
   /* ---------- map ---------- */
   const map = new maplibregl.Map({
     container: 'map',
     style: buildCartoonStyle(window.MENDEZ_BOUNDARY),
-    bounds: BOUNDS, fitBoundsOptions: { padding: { top: 24, bottom: 60, left: 24, right: 24 } },
+    bounds: BOUNDS, fitBoundsOptions: { padding: PAD() },
     pitch: 30, bearing: -10,
     maxBounds: [[120.76, 14.02], [121.03, 14.24]],
     maxZoom: 19.5,
@@ -48,18 +51,20 @@
   const fitWrap = () => document.documentElement.style.setProperty('--top', Math.round(document.getElementById('explore').getBoundingClientRect().top + scrollY) + 'px');
   fitWrap(); addEventListener('resize', fitWrap); document.fonts && document.fonts.ready.then(fitWrap);
   window.mendezMap = map; // handy for debugging in the console
+  // phones: the map credit folds into its (i) button at the first touch
+  map.once('dragstart', () => { if (innerWidth <= 700) document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'); });
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-left');
   map.scrollZoom.setWheelZoomRate(1 / 300);
   map.on('styleimagemissing', e => {
     if (e.id === 'tree' || e.id === 'tree-round') map.addImage(e.id, cartoonTree(e.id === 'tree' ? 'bushy' : 'round'), { pixelRatio: 2 });
   });
-  map.on('style.load', () => map.setLight({ anchor: 'viewport', color: '#FFF8EE', intensity: .32, position: [1.3, 210, 35] }));
+  map.on('style.load', () => map.setLight({ anchor: 'viewport', color: '#FFF8EE', intensity: .2, position: [1.3, 210, 35] }));
 
   /* loading + error state */
   const load = document.getElementById('load');
   document.getElementById('ldArt').innerHTML = renderSprite(byId.church).svg;
   let ready = false;
-  const showTown = (ms = 0) => map.fitBounds(BOUNDS, { padding: { top: 24, bottom: 60, left: 24, right: 24 }, pitch: 30, bearing: -10, duration: RM ? 0 : ms });
+  const showTown = (ms = 0) => map.fitBounds(BOUNDS, { padding: PAD(), pitch: 30, bearing: -10, duration: RM ? 0 : ms });
   const reveal = () => {
     if (ready) return;
     ready = true;
@@ -112,13 +117,16 @@
   const front = [...L].sort((a, b) => (a.cat === 'brgy') - (b.cat === 'brgy'));
   function placeLabels() {
     const kept = [];
+    // a name may not cover the middle of another landmark's building
+    const mids = front.map(l => { const el = mkEl(l.id); if (el.classList.contains('dim') || el.classList.contains('out')) return null; const r = el.querySelector('.spr').getBoundingClientRect(); return { id: l.id, x: r.left + r.width / 2, y: r.top + r.height / 2 }; }).filter(Boolean);
     for (const l of front) {
       const el = mkEl(l.id);
       el.classList.remove('hide-lab');
       if (el.classList.contains('dim') || el.classList.contains('out')) continue;
       const r = el.querySelector('.lab').getBoundingClientRect();
       const hit = kept.some(k => r.left < k.right + 4 && r.right > k.left - 4 && r.top < k.bottom + 2 && r.bottom > k.top - 2);
-      if (hit) el.classList.add('hide-lab'); else kept.push(r);
+      const covers = mids.some(m => m.id !== l.id && m.x > r.left && m.x < r.right && m.y > r.top - 2 && m.y < r.bottom + 2);
+      if (hit || covers) el.classList.add('hide-lab'); else kept.push(r);
     }
   }
   map.on('moveend', e => { if (!e.parallax) placeLabels(); });
@@ -135,7 +143,7 @@
     el.dataset.z = el.dataset.z || el.style.zIndex;
     el.style.zIndex = 999;
     if (openId) return;
-    card.innerHTML = `<h3>${esc(l.name)}</h3>${catHTML(l)}<p>${esc(l.blurb)}</p><div class="go">Click to explore →</div>`;
+    card.innerHTML = `<h3>${esc(l.name)}</h3>${catHTML(l)}<p>${esc(l.blurb)}</p><div class="go">Click for details</div>`;
     const r = el.querySelector('.spr').getBoundingClientRect(), w = wrap.getBoundingClientRect(), cw = card.offsetWidth, ch = card.offsetHeight;
     let x = r.right - w.left + 12; if (x + cw > w.width - 12) x = r.left - w.left - cw - 12;
     x = Math.max(12, Math.min(x, w.width - cw - 12));
@@ -149,7 +157,24 @@
   /* ---------- panel ---------- */
   const panel = document.getElementById('panel');
   let filter = 'all', query = '';
-  const visible = l => (filter === 'all' || l.cat === filter) && (!query || l.name.toLowerCase().includes(query));
+  const plain = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, '');
+  const text = Object.fromEntries(L.map(l => [l.id, plain(`${l.name} ${l.brgy} ${CATS[l.cat].label}`)]));
+  const matches = l => query.split(/\s+/).every(w => text[l.id].includes(w));
+  const visible = l => (filter === 'all' || l.cat === filter) && (!query || matches(l));
+  // every landmark has its own link, e.g. /#paradizoo
+  const setHash = id => history.replaceState(null, '', id ? '#' + id : location.pathname + location.search);
+  const share = async l => {
+    const url = location.origin + location.pathname + '#' + l.id;
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ title: l.name, text: `${l.name}, Mendez, Cavite`, url }); } catch (e) { } return; }
+    let ok = false;
+    try { await navigator.clipboard.writeText(url); ok = true; } catch (e) { }
+    if (!ok) { // older and in-app browsers
+      const t = document.createElement('textarea'); t.value = url; t.style.cssText = 'position:fixed;opacity:0'; panel.append(t); t.select();
+      try { ok = document.execCommand('copy'); } catch (e) { }
+      t.remove();
+    }
+    window.mendezToast?.(ok ? 'Link copied. Paste it in a chat to share this place.' : `Copy this link: ${url}`);
+  };
   const fill = id => {
     const l = byId[id];
     const art = document.getElementById('pArt');
@@ -173,8 +198,9 @@
       <button class="more" id="pMore" aria-expanded="false">More details</button>
       <p>${esc(l.body)}</p>
       <ul style="--c:${CATS[l.cat].color}">${l.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-      <a class="dir" href="https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}" target="_blank" rel="noopener">Open in Google Maps</a>
-      <div class="meta">Location from OpenStreetMap. Description is sample text.</div>`;
+      <div class="acts"><a class="dir" href="https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}" target="_blank" rel="noopener">Open in Google Maps</a><button class="btn ghost" id="pShare">Share</button></div>
+      <div class="meta">Location from OpenStreetMap. The description has not been checked by the town yet.</div>`;
+    document.getElementById('pShare').onclick = () => share(l);
     window.renderTrip?.(l);
     // phones: the sheet starts small; "More details" opens the description, tips and photo credit
     panel.classList.remove('full');
@@ -188,7 +214,7 @@
   const open = id => {
     const l = byId[id], el = mkEl(id);
     hideCard();
-    openId = id;
+    openId = id; setHash(id);
     document.querySelectorAll('.mk.on').forEach(e => e.classList.remove('on'));
     el.classList.add('on'); el.style.zIndex = 999;
     el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
@@ -196,25 +222,28 @@
     map.flyTo({ center: [l.lng, l.lat], zoom: Math.max(map.getZoom(), 17.2), pitch: 55, offset: wide ? [-180, 60] : [0, -40], duration: RM ? 0 : 1100, essential: true });
     setTimeout(() => {
       el.classList.remove('pop');
+      if (openId !== id) return; // closed or moved on already
       fill(id);
-      panel.classList.add('open'); panel.setAttribute('aria-hidden', 'false');
+      panel.classList.add('open'); wrap.classList.add('has-panel'); panel.inert = false; panel.setAttribute('aria-hidden', 'false');
       document.getElementById('close').focus({ preventScroll: true });
     }, RM ? 0 : 420);
   };
   const close = () => {
     if (!openId) return;
-    const id = openId; openId = null;
-    panel.classList.remove('open'); panel.setAttribute('aria-hidden', 'true');
+    const id = openId; openId = null; setHash('');
+    panel.classList.remove('open'); wrap.classList.remove('has-panel'); panel.setAttribute('aria-hidden', 'true');
     window.clearTrip?.();
     clearOn();
     mkEl(id).focus({ preventScroll: true });
+    panel.inert = true;
   };
+  panel.inert = true;
   const step = d => { const vis = L.filter(visible); if (!vis.length) return; const i = vis.findIndex(l => l.id === openId); open(vis[(i + d + vis.length) % vis.length].id); };
   document.getElementById('close').onclick = close;
   document.getElementById('prev').onclick = () => step(-1);
   document.getElementById('next').onclick = () => step(1);
   addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-  window.mendezApp = { map, open, close, wrap, isOpen: () => openId };
+  window.mendezApp = { map, brgyAt: BRGY_AT, open, close, wrap, isOpen: () => openId };
 
   /* marker events (delegated) */
   const mapEl = document.getElementById('map');
@@ -260,7 +289,7 @@
 
   /* ---------- view buttons ---------- */
   const brgySel = document.getElementById('brgyGo');
-  brgySel.innerHTML = '<option value="" hidden>Barangay</option><option value="town">Whole town</option>' + Object.keys(BRGY_AT).map(b => `<option>${esc(b)}</option>`).join('');
+  brgySel.innerHTML = '<option value="" hidden>Go to barangay</option><option value="town">Whole town</option>' + Object.keys(BRGY_AT).map(b => `<option>${esc(b)}</option>`).join('');
   brgySel.onchange = () => {
     const b = brgySel.value; if (!b) return;
     close();
@@ -276,7 +305,7 @@
   const chips = document.getElementById('chips');
   const used = [...new Set(L.map(l => l.cat))];
   chips.innerHTML = `<button id="f-all" data-f="all" aria-pressed="true">All</button>` +
-    used.map(c => `<button id="f-${c}" data-f="${c}" aria-pressed="false">${esc(CATS[c].label)}</button>`).join('');
+    used.map(c => `<button id="f-${c}" data-f="${c}" aria-pressed="false">${c === 'brgy' ? 'Barangay halls' : esc(CATS[c].label)}</button>`).join('');
   let applySeq = 0;
   const apply = () => {
     const my = ++applySeq, coming = [], going = [];
@@ -309,7 +338,39 @@
     for (const x of chips.children) x.setAttribute('aria-pressed', x === b);
     apply();
   };
-  const q = document.getElementById('q');
-  q.addEventListener('input', () => { query = q.value.trim().toLowerCase(); apply(); });
-  q.addEventListener('keydown', e => { if (e.key === 'Enter') { const m = L.find(visible); if (m) { wrap.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); open(m.id); } } });
+  const q = document.getElementById('q'), found = document.getElementById('found');
+  let hits = [], at = -1;
+  const showFound = on => { found.hidden = !on; q.setAttribute('aria-expanded', on); if (!on) { at = -1; q.removeAttribute('aria-activedescendant'); } };
+  const mark = i => {
+    at = i;
+    [...found.querySelectorAll('[role=option]')].forEach((o, k) => { o.setAttribute('aria-selected', k === i); if (k === i) { o.scrollIntoView({ block: 'nearest' }); q.setAttribute('aria-activedescendant', o.id); } });
+  };
+  const search = () => {
+    query = plain(q.value.trim());
+    apply();
+    if (!query) { showFound(false); return; }
+    // names that start with the words come first
+    hits = L.filter(visible).sort((a, b) => plain(b.name).startsWith(query) - plain(a.name).startsWith(query)).slice(0, 6);
+    found.innerHTML = hits.length
+      ? hits.map((l, i) => `<div role="option" id="hit-${i}" data-id="${l.id}" aria-selected="false">${renderSprite(l).svg}<span><b>${esc(l.name)}</b>${esc(CATS[l.cat].label)} · ${esc(l.brgy)}</span></div>`).join('')
+      : `<p>No place found for “${esc(q.value.trim())}”${filter !== 'all' ? ` in ${esc(CATS[filter].label)}` : ''}.</p>`;
+    showFound(true); at = -1;
+  };
+  const go = id => { q.value = ''; query = ''; showFound(false); apply(); q.blur(); open(id); };
+  q.addEventListener('input', search);
+  q.addEventListener('focus', () => { if (q.value.trim()) search(); });
+  q.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (!found.hidden && hits.length) { e.preventDefault(); mark((at + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length); } }
+    else if (e.key === 'Enter') { const m = hits[Math.max(at, 0)]; if (query && m) go(m.id); }
+    else if (e.key === 'Escape' && !found.hidden) { e.stopPropagation(); showFound(false); }
+  });
+  found.addEventListener('pointerdown', e => e.preventDefault()); // keep focus in the box until the click lands
+  found.addEventListener('click', e => { const o = e.target.closest('[role=option]'); if (o) go(o.dataset.id); });
+  document.addEventListener('click', e => { if (!document.getElementById('search').contains(e.target)) showFound(false); });
+
+  /* ---------- links to one landmark ---------- */
+  const fromHash = () => { const id = decodeURIComponent(location.hash.slice(1)); if (Object.hasOwn(byId, id) && id !== openId) open(id); };
+  addEventListener('hashchange', fromHash);
+  // after account.js has loaded, so the route shows too
+  addEventListener('load', () => setTimeout(fromHash, 300));
 })();

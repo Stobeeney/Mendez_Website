@@ -1,6 +1,12 @@
 // A cartoon, diorama-style MapLibre style for Mendez, built on OpenFreeMap vector tiles.
 // The whole area is drawn; land outside Mendez is lightly faded; roads are chunky with curbs; buildings are pastel blocks.
 (function () {
+  // Houses take one of a few soft colours (property c, set in js/houses.js).
+  const houses = cs => ['match', ['get', 'c'], 0, cs[0], 1, cs[1], 2, cs[2], 3, cs[3], 4, cs[4], cs[5]];
+  window.HOUSE_COLORS = {
+    day: houses(['#FFDCCB', '#D3EAF8', '#FFEDB8', '#D9EFD0', '#EEDDF3', '#FFF8EC']),
+    night: houses(['#FFDDA6', '#FFE7B5', '#FFD384', '#FFE3AE', '#F2D8B6', '#FFEECB'])
+  };
   const C = {
     outside: '#E6F4D8', veil: '#FFFFFF',
     grass: '#E6F4D8', grassDeep: '#CBE8B2', residential: '#FFF8EC',
@@ -49,6 +55,7 @@
       sources: {
         openmaptiles: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' },
         town: { type: 'geojson', data: boundary },
+        houses: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
         mask: { type: 'geojson', data: { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[119, 13], [123, 13], [123, 15.5], [119, 15.5], [119, 13]], ring.slice().reverse()] } } }
       },
       layers: [
@@ -79,11 +86,12 @@
           layout: { 'symbol-placement': 'line', 'symbol-spacing': 60, 'icon-image': 'tree-round', 'icon-size': ['interpolate', ['linear'], ['zoom'], 13.2, .32, 16, .6, 18, .95], 'icon-anchor': 'bottom', 'icon-pitch-alignment': 'viewport', 'icon-rotation-alignment': 'viewport' } },
 
         // Pastel blocks for buildings
-        { id: 'buildings', type: 'fill-extrusion', ...src, 'source-layer': 'building', minzoom: 14,
+        { id: 'buildings-raw', type: 'fill', ...src, 'source-layer': 'building', minzoom: 14, paint: { 'fill-opacity': 0 } }, // keeps the shapes loaded for houses.js
+        { id: 'buildings', type: 'fill-extrusion', source: 'houses', minzoom: 14,
           paint: {
-            'fill-extrusion-color': ['interpolate', ['linear'], ['zoom'], 14, '#F6EBDC', 17, C.wall],
-            'fill-extrusion-height': ['*', 1.4, ['coalesce', ['get', 'render_height'], 5]],
-            'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+            'fill-extrusion-color': window.HOUSE_COLORS.day,
+            'fill-extrusion-height': ['*', 1.4, ['get', 'h']],
+            'fill-extrusion-base': 0,
             'fill-extrusion-opacity': .95, 'fill-extrusion-vertical-gradient': true
           } },
 
@@ -96,7 +104,10 @@
         { id: 'road-names', type: 'symbol', ...src, 'source-layer': 'transportation_name', minzoom: 15.2, filter: ['all', ['match', ['get', 'class'], ['primary', 'secondary', 'tertiary', 'minor'], true, false]],
           layout: { 'symbol-placement': 'line', 'text-field': ['coalesce', ['get', 'name:latin'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-letter-spacing': .02 },
           paint: { 'text-color': C.roadLabel, 'text-halo-color': C.labelHalo, 'text-halo-width': 1.6 } },
-        { id: 'places', type: 'symbol', ...src, 'source-layer': 'place', filter: ['all', ['match', ['get', 'class'], ['town', 'city', 'village', 'hamlet', 'suburb', 'neighbourhood', 'quarter', 'isolated_dwelling'], true, false]],
+        { id: 'places-near', type: 'symbol', ...src, 'source-layer': 'place', filter: ['all', ['!', ['within', boundary]], ['match', ['get', 'class'], ['town', 'city', 'village', 'hamlet', 'suburb', 'neighbourhood', 'quarter', 'isolated_dwelling'], true, false]],
+          layout: { 'text-field': ['coalesce', ['get', 'name:latin'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 13, 11, 16, 14], 'text-max-width': 8 },
+          paint: { 'text-color': '#93A58C', 'text-halo-color': C.labelHalo, 'text-halo-width': 2.2, 'text-halo-blur': .5 } },
+        { id: 'places', type: 'symbol', ...src, 'source-layer': 'place', filter: ['all', ['within', boundary], ['match', ['get', 'class'], ['town', 'city', 'village', 'hamlet', 'suburb', 'neighbourhood', 'quarter', 'isolated_dwelling'], true, false]],
           layout: { 'text-field': ['coalesce', ['get', 'name:latin'], ['get', 'name']], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 13, 11, 16, 14], 'text-max-width': 8 },
           paint: { 'text-color': C.label, 'text-halo-color': C.labelHalo, 'text-halo-width': 2.2, 'text-halo-blur': .5 } }
       ]

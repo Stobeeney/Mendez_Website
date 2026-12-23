@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mendez, Cavite · Explore the town</title>
 <meta name="description" content="An interactive map of Mendez, Cavite with illustrated landmarks: the municipal hall, St. Augustine Parish, the public market, schools, barangay halls and attractions.">
+<meta name="theme-color" content="#FFFFFF">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="I ❤ Mendez">
+<meta property="og:title" content="I ❤ Mendez: the interactive map of Mendez, Cavite">
+<meta property="og:description" content="Find churches, schools, barangay halls and places to visit, and see how to get there by tricycle/bukyo or jeep.">
+<meta property="og:url" content="https://mendez-cavite.vercel.app/">
+<meta property="og:image" content="https://mendez-cavite.vercel.app/images/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="images/icon-192.png">
+<link rel="manifest" href="site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -12,27 +24,17 @@
 <link href="css/style.css" rel="stylesheet">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
 </head>
-<body>
+<body class="map-page">
 <header class="band"><div class="in">
   <a class="mark" href="#top" aria-label="I love Mendez, Cavite home">
     <svg class="logo" viewBox="0 0 292 58" aria-hidden="true"><g font-family="Outfit, 'Arial Black', sans-serif" font-weight="700" font-size="50"><text x="10.5" y="52.5" fill="#1D2B80" text-anchor="middle">I</text><text x="8.0" y="50" fill="#2B3FAE" text-anchor="middle">I</text><g transform="translate(2.5 9.5)"><path d="M24 16c0-6 4.5-10 9.5-10 3.4 0 6 1.9 7.5 4.6C42.5 7.9 45.1 6 48.5 6 53.5 6 58 10 58 16c0 12-17 22-17 22S24 28 24 16Z" fill="#B3171F"/></g><g transform="translate(0 7)"><path d="M24 16c0-6 4.5-10 9.5-10 3.4 0 6 1.9 7.5 4.6C42.5 7.9 45.1 6 48.5 6 53.5 6 58 10 58 16c0 12-17 22-17 22S24 28 24 16Z" fill="#E3262E"/></g><text x="86.5" y="52.5" fill="#C9A445" text-anchor="middle">M</text><text x="84.0" y="50" fill="#EDCB6B" text-anchor="middle">M</text><text x="126.0" y="52.5" fill="#167565" text-anchor="middle">E</text><text x="123.5" y="50" fill="#1F9C87" text-anchor="middle">E</text><text x="163.5" y="52.5" fill="#CFC9B8" text-anchor="middle">N</text><text x="161.0" y="50" fill="#F4F1E8" text-anchor="middle" stroke="#BDB6A3" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke">N</text><text x="203.0" y="52.5" fill="#B23F6E" text-anchor="middle">D</text><text x="200.5" y="50" fill="#DD5C90" text-anchor="middle">D</text><text x="240.0" y="52.5" fill="#C45A16" text-anchor="middle">E</text><text x="237.5" y="50" fill="#F07B2C" text-anchor="middle">E</text><text x="275.0" y="52.5" fill="#1D4FA6" text-anchor="middle">Z</text><text x="272.5" y="50" fill="#2C6FD9" text-anchor="middle">Z</text></g></svg>
   </a>
-  <nav><a class="nav-map" href="#explore" aria-current="page">Map</a><a href="events.html">Events</a></nav>
+  <nav><a class="nav-map" href="./" aria-current="page">Map</a><a href="events.html">Events</a></nav>
   <div class="acct" id="acct"></div>
 </div></header>
 
-<section class="intro band" id="top"><div class="in">
-  <h1 class="sr">Map of Mendez, Cavite</h1>
-  <div class="ctrls">
-    <label class="search"><span class="sr">Search landmarks</span>
-      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <input id="q" type="search" placeholder="Search a place" autocomplete="off">
-    </label>
-    <div class="chips" id="chips" role="group" aria-label="Filter landmarks"></div>
-  </div>
-</div></section>
-
 <section class="wrap" id="explore" aria-label="Map of Mendez">
+  <h1 class="sr">Map of Mendez, Cavite</h1>
   <div id="map"></div>
   <div id="load" role="status"><div class="ld-art" id="ldArt"></div><p id="ldMsg">Loading the map of Mendez…</p><button id="retry" hidden>Try again</button></div>
   <div id="card" aria-hidden="true"></div>
@@ -47,8 +49,16 @@
     <div><b>Set your home pin</b><p id="pinMsg"></p><p class="err" id="pinErr" hidden>Your pin must be inside Mendez.</p></div>
     <div class="row"><button class="btn ghost" id="pinCancel">Cancel</button><button class="btn" id="pinSave">Save my pin</button></div>
   </div>
-  <div class="tools">
-    <label class="sel"><span class="sr">Go to a barangay</span><select id="brgyGo"></select></label>
+  <div class="bar">
+    <div class="search" id="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="q" type="search" placeholder="Search a place" autocomplete="off" role="combobox" aria-label="Search landmarks" aria-expanded="false" aria-controls="found" aria-autocomplete="list">
+      <div class="found" id="found" role="listbox" aria-label="Places found" hidden></div>
+    </div>
+    <div class="filters">
+      <label class="sel"><span class="sr">Go to a barangay</span><select id="brgyGo"></select></label>
+      <div class="chips" id="chips" role="group" aria-label="Filter landmarks"></div>
+    </div>
   </div>
 </section>
 
@@ -70,10 +80,6 @@
 </dialog>
 <div class="toast" id="toast" role="status"></div>
 
-<footer class="band"><div class="in">
-  <span>Mendez, Cavite</span>
-  <span>Map data © OpenStreetMap contributors · tiles by OpenFreeMap</span>
-</div></footer>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="js/boundary.js"></script>
@@ -82,7 +88,9 @@
 <script src="js/sprites.js"></script>
 <script src="js/routing.js"></script>
 <script src="js/app.js"></script>
+<script src="js/houses.js"></script>
 <script src="js/account.js"></script>
+<script src="js/sky.js"></script>
 <script src="js/weather.js"></script>
 </body>
 </html>

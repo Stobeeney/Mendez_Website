@@ -190,7 +190,7 @@
           const walkM = legs.filter(l => l.kind === 'walk').reduce((s, l) => s + l.meters, 0);
           result.modes.combo = {
             ok: true, combo: true, verdict: 'transfer', color: MODES.jeep.color,
-            label: rides.map(l => l.mode === 'jeep' ? 'Jeep' : 'Tricycle').join(' + '),
+            label: rides.map(l => l.mode === 'jeep' ? 'Jeep' : rides.length > 2 ? 'Tricycle' : 'Tricycle/Bukyo').join(' + '),
             rides: rides.length, walkM, rideM: rides.reduce((s, l) => s + l.meters, 0),
             minutes: walkM / WALK + rides.reduce((s, l) => s + l.meters / MODES[l.mode].speed, 0) + BOARD * (rides.length - 1),
             legs
