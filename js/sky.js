@@ -44,6 +44,7 @@
   function rain(n) {
     cancelAnimationFrame(raf); raf = 0; g.clearRect(0, 0, cv.width, cv.height);
     if (!n || RM) return;
+    if (window.mendezLite) n = Math.round(n * .6);
     drops = Array.from({ length: n }, () => ({ x: Math.random(), y: Math.random(), v: .55 + Math.random() * .5 }));
     let last = performance.now();
     const frame = t => {

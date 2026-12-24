@@ -8,6 +8,7 @@
   if (!season) return;
   let on = true; try { on = localStorage.getItem(KEY) !== 'off'; } catch (e) { }
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, root = document.documentElement;
+  const LITE = window.mendezLite; // phones: fewer bulbs, and they stay lit instead of taking turns
   const BULBS = ['#FF6B6B', '#FFC93C', '#4FC98A', '#5AB4F0'];
 
   /* ---------- pictures ---------- */
@@ -62,7 +63,7 @@
         const a = raw.nodes[ids[q - 1]], b = raw.nodes[ids[q]], mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
         if (!window.insideMendez(mid) || (cls === 4 && !lit(mid))) continue;
         const dx = (b[0] - a[0]) * kx, dy = (b[1] - a[1]) * ky, len = Math.hypot(dx, dy); if (len < 2) continue;
-        const nx = -dy / len, ny = dx / len, n = Math.max(1, Math.round(len / 14));
+        const nx = -dy / len, ny = dx / len, n = Math.max(1, Math.round(len / (LITE ? 24 : 14)));
         for (const s of [-7, 7]) {
           const p = t => [a[0] + dx / kx * t + nx * s / kx, a[1] + dy / ky * t + ny * s / ky];
           wires.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [p(0), p(1)] } });
@@ -83,7 +84,7 @@
     const size = k => ['interpolate', ['exponential', 1.5], ['zoom'], 14.6, 1.3 * k, 16, 2.4 * k, 18, 4.6 * k];
     const near = ['!', ['has', 'far']];
     map.addLayer({ id: 'pasko-wire', type: 'line', source: 'pasko-wires', minzoom: 15, paint: { 'line-color': '#5E7F62', 'line-width': 1, 'line-opacity': .5, 'line-translate': lift } }, under);
-    map.addLayer({ id: 'pasko-glow', type: 'circle', source: 'pasko-lights', minzoom: 14.6, filter: near, paint: { 'circle-color': ['get', 'c'], 'circle-radius': size(4), 'circle-blur': 1, 'circle-opacity': .15, 'circle-translate': lift } }, under);
+    map.addLayer({ id: 'pasko-glow', type: 'circle', source: 'pasko-lights', minzoom: 14.6, filter: near, paint: { 'circle-color': ['get', 'c'], 'circle-radius': size(LITE ? 3 : 4), 'circle-blur': 1, 'circle-opacity': .15, 'circle-translate': lift } }, under);
     // from afar the lights blend into a soft golden glow along the roads, with no separate dots
     map.addLayer({ id: 'pasko-far-glow', type: 'circle', source: 'pasko-lights', maxzoom: 14.6, filter: ['has', 'far'], paint: { 'circle-color': '#FFD067', 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 12, 5, 14.6, 26], 'circle-blur': 1, 'circle-opacity': .2 } }, under);
     map.addLayer({ id: 'pasko-bulbs', type: 'circle', source: 'pasko-lights', minzoom: 14.6, filter: near, paint: { 'circle-color': ['get', 'c'], 'circle-radius': size(1), 'circle-opacity': .5, 'circle-translate': lift } }, under);
@@ -91,11 +92,20 @@
     show();
     if (RM) return;
     // the lights take turns; they shine more after dark
-    let turn = 0;
+    let turn = 0, wasDark;
     setInterval(() => {
       if (!on || document.hidden || map.getZoom() < 12) return;
+      const dark = ['night', 'sunset'].includes(map.getContainer().dataset.phase);
+      if (LITE) {
+        if (dark === wasDark) return; // set once, then again only when day turns to night
+        wasDark = dark;
+        map.setPaintProperty('pasko-bulbs', 'circle-opacity', .5);
+        map.setPaintProperty('pasko-glow', 'circle-opacity', dark ? .28 : .11);
+        map.setPaintProperty('pasko-far-glow', 'circle-opacity', dark ? .4 : .2);
+        return;
+      }
       turn = (turn + 1) % 3;
-      const dark = ['night', 'sunset'].includes(map.getContainer().dataset.phase), by = (hi, lo) => ['match', ['get', 'g'], turn, hi, lo];
+      const by = (hi, lo) => ['match', ['get', 'g'], turn, hi, lo];
       map.setPaintProperty('pasko-bulbs', 'circle-opacity', by(.6, .35));
       map.setPaintProperty('pasko-glow', 'circle-opacity', by(dark ? .4 : .18, dark ? .18 : .07));
       map.setPaintProperty('pasko-far-glow', 'circle-opacity', dark ? .4 : .2);
@@ -116,5 +126,5 @@
   // one greeting per visit, after the opening
   const hi = mo === 12 && day >= 16 && day <= 26 ? 'Maligayang Pasko, Mendez!' : (mo === 12 && day >= 30) || (mo === 1 && day <= 2) ? 'Manigong Bagong Taon, Mendez!' : forced ? 'Maligayang Pasko, Mendez!' : '';
   let said = false; try { said = !!sessionStorage.getItem('mendez.greeted'); sessionStorage.setItem('mendez.greeted', '1'); } catch (e) { }
-  if (hi && on && !said) map.once('load', () => setTimeout(() => window.mendezToast?.(hi), 3000));
+  if (hi && on && !said) map.once('load', () => setTimeout(() => { if (!window.mendezApp.isOpen()) window.mendezToast?.(hi); }, 3000));
 })();

@@ -38,7 +38,11 @@
   const PAD = () => innerWidth > 700 ? { top: 76, bottom: 36, left: 24, right: 24 } : { top: 112, bottom: 40, left: 8, right: 8 };
 
   /* ---------- map ---------- */
+  // Phones and tablets get a lighter map: same look, fewer pixels to draw and nothing redrawn while it sits still
+  const LITE = window.mendezLite = innerWidth <= 700 || matchMedia('(pointer: coarse)').matches;
+  document.documentElement.classList.toggle('lite', LITE);
   const map = new maplibregl.Map({
+    ...(LITE && { pixelRatio: Math.min(devicePixelRatio || 1, 1.5), fadeDuration: 0 }),
     container: 'map',
     style: buildCartoonStyle(window.MENDEZ_BOUNDARY),
     bounds: BOUNDS, fitBoundsOptions: { padding: PAD() },
@@ -99,7 +103,7 @@
   const scale = () => {
     const z = map.getZoom();
     const s = Math.min(.65, Math.max(.11, .33 * Math.pow(1.45, z - 16))); // about a third smaller than before, so the town looks less crowded
-    wrap.style.setProperty('--s', s.toFixed(3));
+    wrap.style.setProperty('--s', s.toFixed(LITE ? 2 : 3)); // coarser steps on phones, so sprites are not resized on every frame
     wrap.classList.toggle('far', z < 12);
     wrap.classList.toggle('mid', z < 15);
   };

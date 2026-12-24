@@ -1,9 +1,9 @@
 // Small signs of life on the map: jeeps and tricycles on the real roads, and clouds drifting over the town.
+// They are drawn on their own thin canvas above the map, so the map itself is not redrawn when they move.
 // Vehicles follow the same rules as the routes: one-way streets, and jeeps only on their own roads.
 (function () {
   const map = window.mendezMap, ICON = window.VEHICLE_ICON;
   if (!map || !ICON || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const empty = { type: 'FeatureCollection', features: [] };
   const phone = innerWidth <= 700, STREET = 14.6; // vehicles show from this zoom
 
   /* ---------- pictures ---------- */
@@ -13,7 +13,7 @@
     i.onload = () => {
       const c = document.createElement('canvas'); c.width = 120; c.height = 78; const g = c.getContext('2d');
       if (flip) { g.translate(120, 0); g.scale(-1, 1); }
-      g.drawImage(i, 0, 0, 120, 78); ok(g.getImageData(0, 0, 120, 78));
+      g.drawImage(i, 0, 0, 120, 78); ok(c);
     };
     i.onerror = no;
     i.src = 'data:image/svg+xml,' + encodeURIComponent(svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="78"'));
@@ -24,7 +24,7 @@
     const puffs = (dy, col) => { g.fillStyle = col; g.beginPath(); for (const [x, y, r] of PUFFS) { g.moveTo(x + r, y + dy); g.arc(x, y + dy, r, 0, 7); } g.fill(); g.beginPath(); g.roundRect(30, 74 + dy, 180, 32, 16); g.fill(); };
     if (shade) { g.filter = 'blur(9px)'; puffs(0, '#33506B'); }
     else { puffs(0, '#DCE8F2'); g.globalCompositeOperation = 'source-atop'; puffs(-9, '#FFFFFF'); }
-    return g.getImageData(0, 0, 240, 130);
+    return c;
   };
 
   /* ---------- clouds: more of them when the sky is cloudy ---------- */
@@ -66,35 +66,51 @@
       const p = net.nodes[c.leg.a], q = net.nodes[c.leg.b], f = Math.min(1, c.leg.d / c.leg.len);
       const at = [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f];
       const dx = map.project(q).x - map.project(p).x; if (Math.abs(dx) > 1) c.left = dx < 0;
-      out.push({ type: 'Feature', properties: { i: `${c.pic}${c.left ? '-l' : ''}`, k: c.jeep ? 1.25 : 1 }, geometry: { type: 'Point', coordinates: at } });
+      out.push({ at, pic: c.pic + (c.left ? '-l' : ''), k: c.jeep ? 1.25 : 1 });
     }
-    map.getSource('cars').setData({ type: 'FeatureCollection', features: out });
+    onRoad = out;
+  }
+
+  /* ---------- drawing ---------- */
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'), pics = {};
+  cv.className = 'life';
+  map.getCanvas().after(cv);
+  let onRoad = [], overhead = [], dirty = false, W2 = 0, H2 = 0;
+  const fit = () => { const c = map.getContainer(), r = Math.min(devicePixelRatio || 1, 2); W2 = c.clientWidth; H2 = c.clientHeight; cv.width = W2 * r; cv.height = H2 * r; g.setTransform(r, 0, 0, r, 0, 0); };
+  fit(); map.on('resize', fit);
+  const between = (z, a, b) => Math.min(1, Math.max(0, (z - a) / (b - a)));
+  function draw() {
+    if (!dirty && !onRoad.length && !overhead.length) return;
+    g.clearRect(0, 0, W2, H2); dirty = false;
+    const z = map.getZoom(), put = (img, x, y, w, h) => { if (x > -w && x < W2 + w && y > -h && y < H2 + h) { g.drawImage(img, x - w / 2, y - h / 2, w, h); dirty = true; } };
+    const clear = 1 - between(z, 14, 15.2); // clear the view when close to the streets
+    const big = .55 + 1.85 * between(1.6 ** (z - 12), 1, 1.6 ** 4);
+    const sky = clear ? overhead.map(c => ({ p: map.project([c.x, c.y]), w: 120 * big * c.s, h: 65 * big * c.s })) : [];
+    g.globalAlpha = .09 * clear; for (const c of sky) put(pics.shade, c.p.x, c.p.y, c.w, c.h);
+    g.globalAlpha = 1;
+    const size = .38 + .62 * between(z, STREET, 18);
+    for (const c of onRoad) { const img = pics[c.pic]; if (!img) continue; const p = map.project(c.at), h = 26 * size * c.k; put(img, p.x, p.y - h / 2, 40 * size * c.k, h); }
+    g.globalAlpha = .92 * clear; for (const c of sky) put(pics.cloud, c.p.x - 26, c.p.y - 58, c.w, c.h);
+    g.globalAlpha = 1;
   }
 
   async function start() {
-    const under = map.getLayer('places-near') ? 'places-near' : undefined;
-    map.addImage('cloud', cloud(false), { pixelRatio: 2 }); map.addImage('cloud-shade', cloud(true), { pixelRatio: 2 });
-    map.addSource('clouds', { type: 'geojson', data: empty }); map.addSource('cars', { type: 'geojson', data: empty });
-    const size = k => ['interpolate', ['exponential', 1.6], ['zoom'], 12, ['*', k * .55, ['get', 's']], 16, ['*', k * 2.4, ['get', 's']]];
-    const free = { 'icon-allow-overlap': true, 'icon-ignore-placement': true };
-    const fade = o => ['interpolate', ['linear'], ['zoom'], 14, o, 15.2, 0]; // clear the view when close to the streets
-    map.addLayer({ id: 'cloud-shade', type: 'symbol', source: 'clouds', maxzoom: 15.2, layout: { ...free, 'icon-image': 'cloud-shade', 'icon-size': size(1) }, paint: { 'icon-opacity': fade(.09) } }, under);
-    map.addLayer({ id: 'cars', type: 'symbol', source: 'cars', minzoom: STREET, layout: { ...free, 'icon-image': ['get', 'i'], 'icon-anchor': 'bottom', 'icon-size': ['interpolate', ['linear'], ['zoom'], STREET, ['*', .38, ['get', 'k']], 18, ['*', 1, ['get', 'k']]] } }, under);
-    map.addLayer({ id: 'clouds', type: 'symbol', source: 'clouds', maxzoom: 15.2, layout: { ...free, 'icon-image': 'cloud', 'icon-size': size(1) }, paint: { 'icon-opacity': fade(.92), 'icon-translate': [-26, -58] } }, under);
-    const jobs = PAINT.flatMap(([a, b], i) => [false, true].map(async f => map.addImage(`tri${i}${f ? '-l' : ''}`, await picture(ICON.tricycle.replaceAll('#9FD3F0', a).replaceAll('#5BA8DA', b), f), { pixelRatio: 3 })));
-    jobs.push(...[false, true].map(async f => map.addImage(`jeep${f ? '-l' : ''}`, await picture(ICON.jeep, f), { pixelRatio: 3 })));
+    pics.cloud = cloud(false); pics.shade = cloud(true);
+    const jobs = PAINT.flatMap(([a, b], i) => [false, true].map(async f => { pics[`tri${i}${f ? '-l' : ''}`] = await picture(ICON.tricycle.replaceAll('#9FD3F0', a).replaceAll('#5BA8DA', b), f); }));
+    jobs.push(...[false, true].map(async f => { pics[`jeep${f ? '-l' : ''}`] = await picture(ICON.jeep, f); }));
     await Promise.all(jobs);
+    map.on('render', draw); // stay in step with the map while it moves
 
-    let last = 0, cloudT = 0, asked = false, shown = false;
+    let last = 0, asked = false;
     const loop = t => {
       requestAnimationFrame(loop);
-      if (t - last < 50 || document.hidden) return; // 20 steps a second is enough
+      if (t - last < 40 || document.hidden) return; // 25 steps a second is enough
       const dt = Math.min(.2, (t - last) / 1000); last = t;
       const z = map.getZoom();
       if (z < 15.2) {
         for (const c of clouds) { c.x += c.v * dt; if (c.x > E) c.x = W; }
-        if (t - cloudT > 100) { cloudT = t; map.getSource('clouds').setData({ type: 'FeatureCollection', features: clouds.slice(0, window.skyOn?.() === false ? 0 : cloudCount()).map(c => ({ type: 'Feature', properties: { s: c.s }, geometry: { type: 'Point', coordinates: [c.x, c.y] } })) }); }
-      }
+        overhead = window.skyOn?.() === false ? [] : clouds.slice(0, cloudCount());
+      } else overhead = [];
       // the roads are fetched only once someone zooms in; traffic steps aside while a route is shown
       const busy = document.querySelector('.runner') || window.mendezPause;
       if (z >= STREET && !busy) {
@@ -102,10 +118,12 @@
           asked = true;
           window.loadRoads().then(n => { net = n; cars = Array.from({ length: phone ? 12 : 22 }, (_, i) => ({ jeep: i % 4 === 0, pic: i % 4 === 0 ? 'jeep' : 'tri' + i % PAINT.length, speed: 13 + i % 5 * 1.6, left: false })); }).catch(() => { });
         }
-        if (net) { drive(dt); shown = true; }
-      } else if (shown) { map.getSource('cars').setData(empty); shown = false; }
+        if (net) drive(dt);
+      } else onRoad = [];
+      if (!map.isMoving()) draw();
     };
     requestAnimationFrame(loop);
+    window.mendezLife = () => ({ cars: onRoad, clouds: overhead });
   }
   if (map.loaded()) start(); else map.once('load', start);
 })();
