@@ -183,12 +183,12 @@
     findMe().then(p => { setHere(p); if (isOpen() === l.id) window.renderTrip(l); }, e => say(`${e.message} You can pin your home instead.`));
   }
   const findMe = () => new Promise((ok, no) => {
-    const bad = m => no(new Error(m));
-    if (!navigator.geolocation || !window.isSecureContext) return bad('This browser can’t share your location here.');
+    const bad = (m, why) => no(Object.assign(new Error(m), { why })); // why: lets the chat say it in Tagalog
+    if (!navigator.geolocation || !window.isSecureContext) return bad('This browser can’t share your location here.', 'no');
     navigator.geolocation.getCurrentPosition(g => {
       const p = [g.coords.longitude, g.coords.latitude];
-      if (window.insideMendez(p)) ok(p); else bad('You are outside Mendez right now, and routes only start inside the town.');
-    }, e => bad(e.code === 1 ? 'Location is turned off for this site. Allow it in your browser first.' : 'Your location could not be found.'),
+      if (window.insideMendez(p)) ok(p); else bad('You are outside Mendez right now, and routes only start inside the town.', 'out');
+    }, e => bad(e.code === 1 ? 'Location is turned off for this site. Allow it in your browser first.' : 'Your location could not be found.', e.code === 1 ? 1 : 2),
     { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
   });
 
@@ -268,7 +268,7 @@
     const all = t.legs.flatMap(l => l.line);
     const b = all.reduce((b, p) => [[Math.min(b[0][0], p[0]), Math.min(b[0][1], p[1])], [Math.max(b[1][0], p[0]), Math.max(b[1][1], p[1])]], [[180, 90], [-180, -90]]);
     const wide = wrap.clientWidth > 700;
-    const go = () => map.fitBounds(b, { padding: wide ? { top: 110, bottom: 50, left: 60, right: 430 } : { top: 120, bottom: document.getElementById('panel').offsetHeight + 24, left: 30, right: 30 }, pitch: 40, maxZoom: 17, duration: RM ? 0 : 900 });
+    const go = () => map.fitBounds(b, { padding: wide ? { top: 110, bottom: 50, left: 60, right: 430 } : { top: 120, bottom: document.getElementById('panel').offsetHeight + 24, left: 72, right: 48 }, pitch: 40, maxZoom: 17, duration: RM ? 0 : 900 });
     if (fit || !map.isMoving()) go(); else map.once('moveend', go);
   }
 

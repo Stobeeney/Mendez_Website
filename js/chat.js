@@ -80,7 +80,15 @@
   }
   const MAIN = { faith: 'church', health: 'hospital' }; // what people usually mean by "the church" or "the hospital"
   const has = (t, re) => re.test(t);
-  const TAGALOG = / (paano|pano|papaano|saan|san|nasaan|nasan|ang|ng|sa|mga|ba|po|ako|ko|papunta|papuntang|punta|pumunta|malapit|uulan|ulan|magkano|ano|anong|alin|may|meron|galing|mula|salamat|kumusta|kamusta|bukas|ngayon|sakay|sasakyan|yung|naman|lang|pinakamalapit) /;
+  // The reply follows the language of the question: whichever has more words in it wins.
+  const TA = new Set('sino kailan bakit paano pano papaano saan san nasaan nasan ang ng sa mga ba po ako ko akin amin ka mo papunta papuntang pupunta punta pumunta puntahan malapit pinakamalapit uulan ulan umuulan magkano pamasahe ano anong alin may meron mayroon wala galing mula salamat kumusta kamusta bukas ngayon mamaya sakay sakyan sasakyan sasakay yung naman lang din rin pwede pwedeng puwede puwedeng maganda magandang mamasyal pasyalan gumala gaano kalamig malamig kainit mainit maginaw panahon payong bagyo doon dun roon dito yan iyan ito palengke simbahan munisipyo ospital eskwela eskwelahan paaralan aklatan bumbero pulis sunog tulong oras sarado misa piyesta hanggang bahay gusto kong'.split(' '));
+  const EN = new Set('the a an how where what which when is are am was do does did can could should will would to from near nearest nearby closest around in on at of for it me my i you your we get go going take ride there here show find tell need want weather rain raining cold hot warm cool today tomorrow tonight now school schools church churches market hospital clinic library police fire station hall town farm places place visit see eat fare much many open close closed hours events event help thanks thank hi hello hey good morning afternoon evening directions route'.split(' '));
+  const NAMES = new Set(L.map(l => plain(l.name).trim())); // "San ..." or "Ang Dating Daan" is a name, not a language
+  function language(q) { // true Tagalog, false English, null when it is only a name
+    let t = plain(q); for (const n of NAMES) t = t.replace(` ${n} `, ' ');
+    const w = t.trim().split(' '), ta = w.filter(x => TA.has(x)).length, en = w.filter(x => EN.has(x)).length;
+    return ta || en ? ta === en ? ta > 0 && !/^(how|where|what|which|is|will|can|do|i) /.test(t.trim() + ' ') : ta > en : null;
+  }
 
   /* ---------- the window ---------- */
   const HEART = '<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h16a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5h-8l-6.4 5.2c-.6.5-1.6.1-1.6-.8V24a5 5 0 0 1-5-5V9a5 5 0 0 1 5-5Z" fill="#fff"/><path d="M16 20.4s-6.2-3.5-6.2-7.4c0-2 1.5-3.4 3.3-3.4 1.2 0 2.3.7 2.9 1.7.6-1 1.7-1.7 2.9-1.7 1.8 0 3.3 1.4 3.3 3.4 0 3.9-6.2 7.4-6.2 7.4Z" fill="#E3262E"/></svg>';
@@ -96,10 +104,15 @@
   let tl = false, acts = [], waiting = null; // waiting: a question that still needs a starting point or a destination
   const say = (en, ta) => tl ? ta : en;
 
+  const CAT_TL = { civic: 'Opisina', faith: 'Simbahan', trade: 'Palengke', learn: 'Paaralan', health: 'Kalusugan', fun: 'Pasyalan', brgy: 'Barangay hall' };
+  const cat = c => tl ? CAT_TL[c] : CATS[c].label;
+  const SKY_TL = { Clear: 'maaliwalas', 'Partly cloudy': 'medyo maulap', Cloudy: 'maulap', Foggy: 'mahamog', Drizzle: 'umaambon', Rain: 'umuulan', 'Rain showers': 'umuulan', Thunderstorm: 'may kulog at kidlat' };
+  const sky = x => tl ? SKY_TL[x] || x.toLowerCase() : x.toLowerCase();
+  const HERE_TL = { 1: 'Naka-off ang location para sa site na ito. I-allow muna sa browser mo.', 2: 'Hindi mahanap ang location mo.', out: 'Nasa labas ka ng Mendez ngayon, at sa loob lang ng bayan nagsisimula ang mga ruta.', no: 'Hindi maibigay ng browser na ito ang location mo.' };
   const act = f => acts.push(f) - 1;
   const chip = (label, f) => `<button type="button" class="ask-chip" data-a="${act(f)}">${esc(label)}</button>`;
   const ask = (label, q = label) => chip(label, () => send(q));
-  const row = (l, note = '') => `<button type="button" class="ask-place" data-a="${act(() => show(l))}">${window.renderSprite(l).svg}<span><b>${esc(l.name)}</b>${esc(note || `${CATS[l.cat].label} · ${l.brgy}`)}</span></button>`;
+  const row = (l, note = '') => `<button type="button" class="ask-place" data-a="${act(() => show(l))}">${window.renderSprite(l).svg}<span><b>${esc(l.name)}</b>${esc(note || `${cat(l.cat)} · ${l.brgy}`)}</span></button>`;
   const rows = (ls, note) => `<div class="ask-places">${ls.map(l => row(l, note?.(l))).join('')}</div>`;
   const chips = (...c) => `<div class="ask-chips">${c.join('')}</div>`;
   function put(html, mine) {
@@ -162,7 +175,7 @@
     const c = [chip(say('Use my location', 'Gamitin ang location ko'), async () => {
       const d = put(`<p>${say('Finding you…', 'Hinahanap ka…')}</p>`);
       try { const p = await T.find(); d.remove(); go({ p, kind: 'here', name: '' }); }
-      catch (e) { d.innerHTML = `<p>${esc(e.message)} ${say('You can also type your barangay.', 'Puwede mo ring i-type ang barangay mo.')}</p>`; }
+      catch (e) { d.innerHTML = `<p>${esc(say(e.message, HERE_TL[e.why] || HERE_TL[2]))} ${say('You can also type your barangay.', 'Puwede mo ring i-type ang barangay mo.')}</p>`; }
     })];
     if (T.home()) c.unshift(chip(say('From my home', 'Mula sa bahay ko'), () => go({ p: T.home(), kind: 'home' })));
     for (const b of ['Poblacion I', 'Asis I', 'Bukal']) c.push(chip(b, () => go({ p: brgyAt[b], kind: 'here', name: b })));
@@ -179,19 +192,23 @@
     if (!s) return askStart({ near: q });
     const ls = (q.places?.length ? q.places : L.filter(l => l.cat !== 'brgy')).map(l => [l, meters(s.p, at(l))]).sort((a, b) => a[1] - b[1]).slice(0, 4);
     const dist = Object.fromEntries(ls.map(([l, d]) => [l.id, T.km(d)]));
-    put(`<p>${say(`Closest to ${esc(startName(s))}, in a straight line:`, `Pinakamalapit sa ${esc(startName(s))}, kung diretso ang sukat:`)}</p>${rows(ls.map(x => x[0]), l => `${dist[l.id]} · ${CATS[l.cat].label}`)}${chips(ask(say(`How do I get to ${ls[0][0].name}?`, `Paano pumunta sa ${ls[0][0].name}?`)), chip(say('Change start', 'Ibahin ang simula'), () => askStart({ near: q })))}`);
+    put(`<p>${say(`Closest to ${esc(startName(s))}, in a straight line:`, `Pinakamalapit sa ${esc(startName(s))}, kung diretso ang sukat:`)}</p>${rows(ls.map(x => x[0]), l => `${dist[l.id]} · ${cat(l.cat)}`)}${chips(ask(say(`How do I get to ${ls[0][0].name}?`, `Paano pumunta sa ${ls[0][0].name}?`)), chip(say('Change start', 'Ibahin ang simula'), () => askStart({ near: q })))}`);
   }
 
   function weather(t) {
     const w = window.mendezWeather;
     if (!w) return put(`<p>${say('The forecast isn’t loading right now. Try again in a few minutes.', 'Hindi ma-load ang forecast ngayon. Subukan ulit mamaya.')}</p>`);
     const i = has(t, / (bukas|tomorrow|tom) /) ? 1 : 0, d = w.days[i];
-    const now = i ? '' : say(`It’s ${w.now.temp}° and ${w.now.label.toLowerCase()} in Mendez now. `, `${w.now.temp}° ngayon sa Mendez, ${w.now.label.toLowerCase()}. `);
+    const now = i ? '' : say(`It’s ${w.now.temp}° and ${sky(w.now.label)} in Mendez now. `, `${w.now.temp}° ngayon sa Mendez, ${sky(w.now.label)}. `);
+    if (has(t, / (mainit|malamig|kalamig|kainit|maginaw|cold|hot|warm|cool|temperature) /) && !has(t, / (ulan|uulan|rain) /)) { // asked about the temperature only
+      const feel = d.min <= 21 ? say(' A light jacket helps early in the morning and at night.', ' Mabuting may jacket sa madaling-araw at gabi.') : '';
+      return put(`<p>${i ? say(`Tomorrow will be ${d.min}° to ${d.max}° in Mendez.`, `Bukas, ${d.min}° hanggang ${d.max}° sa Mendez.`) : say(`It’s ${w.now.temp}° in Mendez now. Today goes from ${d.min}° to ${d.max}°.`, `${w.now.temp}° ngayon sa Mendez. Ngayong araw: ${d.min}° hanggang ${d.max}°.`)}${feel}</p>${chips(ask(say('Will it rain tomorrow?', 'Uulan ba bukas?')))}`);
+    }
     const wet = d.rain >= 60 ? say('Bring an umbrella.', 'Magdala ng payong.') : d.rain >= 30 ? say('It might rain, so an umbrella could help.', 'Baka umulan, kaya mabuting may payong.') : say('Rain is unlikely.', 'Malamang hindi uulan.');
     put(`<p>${now}${i ? say('Tomorrow', 'Bukas') : say('Today', 'Ngayong araw')}: ${d.min}° ${say('to', 'hanggang')} ${d.max}°, ${d.rain}% ${say('chance of rain', 'ang tsansa ng ulan')}. ${wet}</p>${i ? '' : chips(ask(say('Will it rain tomorrow?', 'Uulan ba bukas?')))}`);
   }
 
-  const place = l => put(`<p>${esc(l.blurb)}</p>${rows([l])}${chips(ask(say('How do I get there?', 'Paano pumunta roon?'), say(`How do I get to ${l.name}?`, `Paano pumunta sa ${l.name}?`)))}`);
+  const place = l => put(`<p>${say(esc(l.blurb), `Nasa ${esc(l.brgy)} ang <b>${esc(l.name)}</b>.`)}</p>${rows([l])}${chips(ask(say('How do I get there?', 'Paano pumunta roon?'), say(`How do I get to ${l.name}?`, `Paano pumunta sa ${l.name}?`)))}`);
   const list = (ls, title) => put(`<p>${title}</p>${rows(ls.slice(0, 8))}${ls.length > 8 ? `<p class="ask-fine">${say(`And ${ls.length - 8} more. Add a barangay to narrow it down.`, `May ${ls.length - 8} pa. Lagyan ng barangay para mas kaunti.`)}</p>` : ''}`);
   const lost = () => put(`<p>${say('I don’t know that one yet. I can help with places, rides and the weather in Mendez.', 'Hindi ko pa alam iyan. Makakatulong ako sa mga lugar, sakay at weather sa Mendez.')}</p>${starters()}`);
   let last = null; // the place talked about last, for "paano pumunta doon?"
@@ -201,7 +218,7 @@
     if (has(t, / (hotline|emergency|sunog|ambulansya|ambulance|saklolo|aksidente|accident|911) /) || (has(t, / (number|contact|tawagan|telepono) /) && has(t, / (pulis|police|bumbero|fire|munisipyo|hospital|ospital) /))) {
       return put(`<p>${say('In an emergency, call <a href="tel:911">911</a>, the national hotline.', 'Kung emergency, tumawag sa <a href="tel:911">911</a>, ang national hotline.')} ${say('I don’t have confirmed local numbers yet.', 'Wala pa akong kumpirmadong local numbers.')}</p>${rows([byId.fire, byId.police, byId.hospital])}`);
     }
-    if (has(t, / (weather|ulan|uulan|umuulan|rain|raining|rainy|panahon|forecast|mainit|malamig|temperature|bagyo|umbrella|payong) /)) return weather(t);
+    if (has(t, / (weather|ulan|uulan|umuulan|rain|raining|rainy|panahon|forecast|mainit|malamig|gaano kalamig|gaano kainit|kalamig|kainit|maginaw|cold|hot|warm|cool|temperature|bagyo|umbrella|payong) /)) return weather(t);
 
     // "mula Bukal papuntang palengke", "from Asis 1 to the church"
     const cut = t.match(/^(.*?) (?:mula|galing|from|taga)( .*?)(?: (?:papunta|papuntang|pupunta|patungo|patungong|hanggang|punta|pumunta|to|going)( .*))?$/);
@@ -225,6 +242,10 @@
     }
     if (has(t, / (event|events|fiesta|piyesta|paliga|okasyon|announcement|announcements) /)) return put(`<p>${say('There are no events posted yet. They will show up on the <a href="events.html">Events page</a>.', 'Wala pang naka-post na events. Lalabas ang mga iyon sa <a href="events.html">Events page</a>.')}</p>`);
     if (has(t, / (gamitin|gumamit|how does this work|how to use|how do i use|use this|help|tulong) /) && !U.places.length) { toggle(false); return window.mendezGuide?.(); }
+
+    // "where can I go?", "saan magandang mamasyal"
+    if (!cut && !U.places.length && !U.brgy && has(t, / (where (to|can i|can we|should i|should we|do i|could i) (go|visit)|(places|place|spots) to (go|visit|see)|what to (see|do|visit)|tourist spots?|saan (ba |po )?(pwede|pwedeng|puwede|puwedeng|maganda|magandang|masayang?) (ba |po |na )?(pumunta|puntahan|mamasyal|pasyalan|gumala|magpunta)|mamasyal|gumala) /))
+      return put(`<p>${say('Some places to visit in Mendez:', 'Mga puwedeng puntahan sa Mendez:')}</p>${rows([byId.paradizoo, byId.yokis, byId.church])}`);
 
     // answering "where will you start?" or "which one?"
     if (w && !cut && !wantsNear && !wantsRide) {
@@ -260,7 +281,7 @@
     if (U.places.length === 1) { last = U.places[0]; return place(last); }
     if (U.places.length) {
       last = !U.brgy && !U.named && MAIN[U.cat] ? byId[MAIN[U.cat]] : null;
-      const what = U.cat && !U.named ? (U.cat === 'brgy' ? 'Barangay halls' : CATS[U.cat].label) : say('Places I found', 'Mga nakita ko');
+      const what = U.cat && !U.named ? (U.cat === 'brgy' ? say('Barangay halls', 'Mga barangay hall') : say(CATS[U.cat].label, `Mga ${CAT_TL[U.cat].toLowerCase()}`)) : say('Places I found', 'Mga nakita ko');
       return list(U.places, `${esc(what)}${U.brgy ? ` ${say('in', 'sa')} ${esc(U.brgy.list.length === 1 && U.cat === 'brgy' ? U.brgy.list[0] : U.brgy.family)}` : ''}:`);
     }
     if (U.brgy && !U.named) {
@@ -276,7 +297,7 @@
   function fly(b) { toggle(false); const s = document.getElementById('brgyGo'); s.value = b; s.onchange(); }
   const toBrgy = (b, s) => route({ name: b, lng: brgyAt[b][0], lat: brgyAt[b][1] }, s);
   function send(q) {
-    if (has(plain(q), TAGALOG)) tl = true; else if (has(plain(q), / (the|how|where|what|is|to|from|near|will|it|in|show|which) /)) tl = false;
+    const lang = language(q); if (lang !== null) tl = lang; // only a name: keep the language of the conversation
     put(`<p>${esc(q)}</p>`, true);
     answer(q);
   }
