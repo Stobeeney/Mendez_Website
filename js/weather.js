@@ -71,6 +71,7 @@
       ${switches()}
       <p class="wx-src">Updated ${time} · Forecast by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>`;
     wire();
+    window.mendezWeather = { now: { temp: r(c.temperature_2m), label }, days: d.daily.time.map((_, i) => ({ min: r(d.daily.temperature_2m_min[i]), max: r(d.daily.temperature_2m_max[i]), rain: d.daily.precipitation_probability_max[i] ?? 0 })) }; // for the chat
     window.setSky?.(ic);
     box.hidden = false;
   }

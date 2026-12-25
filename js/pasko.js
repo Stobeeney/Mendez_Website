@@ -126,5 +126,5 @@
   // one greeting per visit, after the opening
   const hi = mo === 12 && day >= 16 && day <= 26 ? 'Maligayang Pasko, Mendez!' : (mo === 12 && day >= 30) || (mo === 1 && day <= 2) ? 'Manigong Bagong Taon, Mendez!' : forced ? 'Maligayang Pasko, Mendez!' : '';
   let said = false; try { said = !!sessionStorage.getItem('mendez.greeted'); sessionStorage.setItem('mendez.greeted', '1'); } catch (e) { }
-  if (hi && on && !said) map.once('load', () => setTimeout(() => { if (!window.mendezApp.isOpen()) window.mendezToast?.(hi); }, 3000));
+  if (hi && on && !said) map.once('load', () => setTimeout(() => { if (!window.mendezApp.isOpen() && !document.querySelector('.guide, .asking')) window.mendezToast?.(hi); }, 3000));
 })();
