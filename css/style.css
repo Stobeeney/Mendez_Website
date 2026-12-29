@@ -212,6 +212,12 @@ dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:12px;flex-
 .pasko .bar,.pasko .wx,.pasko .pinbar{margin-top:10px}
 .pasko .pasko-deco{display:block;position:absolute;right:-3%;bottom:6%;width:30%;pointer-events:none}
 .pasko .pasko-deco.tree{right:-10%;width:40%}
+.pasko .pasko-deco.year{right:-16%;width:52%}
+.boom-btn{display:none;position:absolute;z-index:6;right:20px;bottom:120px;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:var(--card);box-shadow:0 4px 14px rgba(30,40,50,.2);place-items:center;cursor:pointer;transition:transform .2s,opacity .2s}
+.pasko .boom-btn{display:grid}
+.boom-btn:hover{transform:scale(1.06)}
+.boom-btn:active{transform:scale(.92)}
+:has(> .guide) > .boom-btn,.asking .boom-btn,.has-panel .boom-btn,.pinning .boom-btn{opacity:0;visibility:hidden}
 .pasko-deco svg{display:block;width:100%!important;height:auto;transform-origin:50% 100%;animation:sway 3.6s ease-in-out infinite}
 .pasko-deco.tree svg{animation:none}
 .mid .pasko-deco{display:none}
@@ -439,6 +445,7 @@ footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
 .trip .hint,#card p{font-size:15px}
 @media(max-width:700px){
   .ask-btn{right:12px;bottom:50px}
+  .boom-btn{right:16px;bottom:118px}
   .ask{left:8px;right:8px;bottom:calc(8px + var(--kb,0px));width:auto;max-height:50%;border-radius:20px}
   .guide{bottom:122px}
   .mt small,#panel .body>.cat{font-size:13px}

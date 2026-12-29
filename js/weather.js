@@ -39,7 +39,7 @@
   document.addEventListener('click', e => { if (!box.contains(e.target)) toggle(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { toggle(false); btn.focus(); } });
 
-  const switches = () => `<label class="wx-sw"><input type="checkbox" id="skySw" role="switch">Show weather and time of day</label>${window.paskoOn ? '<label class="wx-sw"><input type="checkbox" id="paskoSw" role="switch">Show Christmas lights</label>' : ''}`;
+  const switches = () => `<label class="wx-sw"><input type="checkbox" id="skySw" role="switch">Show weather and time of day</label>${window.paskoOn ? '<label class="wx-sw"><input type="checkbox" id="paskoSw" role="switch">Show ' + window.paskoName + '</label>' : ''}`;
   const wire = () => {
     const sw = pop.querySelector('#skySw'), ps = pop.querySelector('#paskoSw');
     sw.checked = window.skyOn(); sw.onchange = () => window.skyOn(sw.checked);

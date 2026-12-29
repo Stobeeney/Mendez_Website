@@ -33,7 +33,7 @@ Then open http://localhost:5500. You need a web server, because opening `index.h
 | `js/account.js` | Sign up (name, barangay, street), home pin, and the "How to get here" comparison |
 | `js/routing.js` | In-browser route finder over `data/roads.json`, with the roads each vehicle can use; tricycles and jeeps follow one-way streets, passenger jeeps keep to their highway and Poblacion routes, and for places off them (Anuling, Panungyan and others) a jeep-to-the-palengke + tricycle/bukyo option appears |
 | `js/houses.js` | Splits the map's buildings into single houses, each with its own pastel colour, and plants trees on empty land |
-| `js/pasko.js` | Parols and Christmas lights, shown from December 1 to January 6. Preview with `?pasko=1` |
+| `js/pasko.js` | Christmas look (December 1 to 26) and New Year look with fireworks (December 27 to January 6). Preview with `?pasko=1` or `?newyear=1` |
 | `js/chat.js` | The "Ask" helper: answers about places, rides and weather in English or Tagalog, all inside the browser |
 | `js/guide.js` | Three-step guide on the first visit |
 | `js/life.js` | Jeeps and tricycles driving on the real roads, and drifting clouds |
