@@ -23,7 +23,7 @@
   function renderAcct() {
     if (!user) { acct.innerHTML = `<button class="btn" id="signupBtn">Sign up</button>`; $('signupBtn').onclick = () => openForm(); return; }
     const first = user.name.trim().split(/\s+/)[0];
-    acct.innerHTML = `<button class="who" id="whoBtn" aria-haspopup="menu" aria-expanded="false"><span class="av" aria-hidden="true">${esc(first[0] || '?').toUpperCase()}</span>Hi, ${esc(first)}</button>
+    acct.innerHTML = `<button class="who" id="whoBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Your account, ${esc(first)}"><span class="av" aria-hidden="true">${esc(first[0] || '?').toUpperCase()}</span><span class="hi">Hi, ${esc(first)}</span></button>
       <div class="menu" id="acctMenu" role="menu" hidden>
         <p class="me"><b>${esc(user.name)}</b>${esc([user.street, user.brgy].filter(Boolean).join(', '))}</p>
         <button role="menuitem" id="mPin">Move my home pin</button>

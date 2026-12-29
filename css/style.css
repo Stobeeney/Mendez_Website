@@ -345,8 +345,13 @@ footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
   .wx-btn{padding:0 12px 0 10px}
   #panel:not(.full) .trip .hint{font-size:13px;line-height:1.4;margin:0}
   .trip .btn{height:40px;font-size:14px;padding:0 14px}
-  nav a{padding:8px 10px}
-  header .in{gap:8px}
+  nav a{padding:12px 7px;font-size:14.5px;white-space:nowrap}
+  nav{gap:0;flex:none}
+  header .in{gap:6px}
+  header .btn{padding:0 13px}
+  .map-page header{padding:0 12px}
+  .who .hi{display:none}.who{padding:0 5px}
+  .mark .logo{height:clamp(23px,6.9vw,34px)}
   /* phone: names stay hidden while zoomed out so they don't cover the buildings; they appear once you zoom in */
   .mid .mk:not(.on) .lab{opacity:0;transform:translateY(4px);pointer-events:none}
   /* phone: a small sheet at the bottom; "More details" grows it */
@@ -452,3 +457,4 @@ footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
   #panel:not(.full) .trip .hint{font-size:14px}
   .wx-pop{width:min(340px,calc(100vw - 24px))}
 }
+@media(max-width:370px){nav a{padding:12px 5px;font-size:14px}header .btn{padding:0 11px;font-size:14px}.mark .logo{height:20px}}

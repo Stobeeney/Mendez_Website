@@ -1,0 +1,21 @@
+:root{--ink:#222;--line:#E6E8EB}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{font:16px/1.4 Figtree,system-ui,sans-serif;color:var(--ink);background:#fff;display:flex;flex-direction:column;height:100dvh}
+header{flex:none;display:flex;align-items:center;gap:12px;padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left))}
+.home{flex:none;display:block}.logo{height:40px;display:block;overflow:visible}
+select,button{font:600 16px Figtree,system-ui,sans-serif;color:inherit;height:46px;border:1px solid var(--line);border-radius:999px;background:#fff;padding:0 18px;cursor:pointer}
+select{margin-left:auto;width:min(340px,100%);text-overflow:ellipsis}
+button{flex:none}select:hover,button:hover{background:#F7F8F9}
+:focus-visible{outline:3px solid #2F80C8;outline-offset:2px}
+main{flex:1;display:flex;min-height:0}
+#stage{flex:1;position:relative;background:#E9EDF0}
+#stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;outline:0}
+#wait{position:absolute;inset:0;margin:0;display:grid;place-items:center;font-weight:600}
+#side{display:none;flex:none;width:min(400px,40vw);flex-direction:column}
+.mapped #side{display:flex}
+#mapNote{margin:0;padding:10px 16px;font-size:15px}
+#map{flex:1}
+@media (max-width:700px) and (orientation:portrait){.logo{height:26px}header{gap:8px;padding:8px 12px}select,button{padding:0 14px}main{flex-direction:column}#side{width:100%;height:42%}}
+button[aria-expanded=true]{background:var(--ink);color:#fff}
